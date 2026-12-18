@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#090a0c">
+<title>Redline • Summit Run</title>
+<link rel="preload" href="lib/headline.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="rs/a4.webp" as="image">
+<link rel="stylesheet" href="layout.css?v=7">
+</head>
+<body class="home">
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol viewBox="0 0 24 24" id="snd"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol viewBox="0 0 24 24" id="off"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
+<symbol viewBox="0 0 24 24" id="expand"><path d="M3 9V4h6m6 0h6v5m0 6v5h-6M9 20H3v-5"/></symbol>
+<symbol viewBox="0 0 24 24" id="keys"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h.5M9 9h.5M13 9h.5M17 9h.5M5 12h.5M9 12h.5M13 12h.5M17 12h.5M8 15.5h8"/></symbol>
+<symbol viewBox="0 0 24 24" id="cam"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol viewBox="0 0 24 24" id="mtn"><path d="m1 19 8-14 4 7 3-5 7 12zM5 12l4 2 3-3m1 1 4 7"/></symbol>
+<symbol viewBox="0 0 24 24" id="tower"><path d="M1 21h22M3 21V9h6v12m0-11V3h8v18m0-9h4v9M12 7h2m-2 4h2m-2 4h2"/></symbol>
+<symbol viewBox="0 0 24 24" id="close"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol viewBox="0 0 24 24" id="pause"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+<symbol viewBox="0 0 24 24" id="enter"><path d="M20 5v10H4m5-5-5 5 5 5"/></symbol>
+<symbol viewBox="0 0 24 24" id="check"><path d="m5 12 5 5L20 7" stroke-width="3"/></symbol>
+</defs></svg>
+<div id="viewport"><canvas id="world"></canvas><div id="lens"></div><canvas id="cockpit"></canvas><canvas id="hud"></canvas><div id="damage"></div></div>
+<div id="menu">
+<div class="hangar"></div><div id="stage" tabindex="0" role="slider" aria-label="Rotate vehicle" aria-valuemin="0" aria-valuemax="359" aria-valuenow="60">
+<div class="pad"></div><img id="reflection" alt="" src="rs/a4.webp"><img id="hero" alt="Porsche 911 GT3 RS" src="rs/a4.webp" draggable="false">
+<canvas id="vapour" width="912" height="510" aria-hidden="true"></canvas><div class="rotate">↔ &nbsp; DRAG TO ROTATE</div></div>
+<header><div class="brand"><b></b>REDLINE</div><span class="edition">SUMMIT RUN</span></header>
+<section class="main">
+<div class="make" id="make"><i></i>PORSCHE</div>
+<h1 id="vehicle">911 GT3 <em>RS</em></h1>
+<div class="specs" id="specs"></div>
+<div id="figures"></div>
+<div id="audio"><button id="ign" aria-label="Start engine" title="Start engine" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2v10M7.8 5a8.5 8.5 0 1 0 8.4 0"/></svg></button><button id="rev"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4"/></svg><span>Hold to rev</span></button><button id="orbit" aria-pressed="false">3D view</button><button id="compare">Compare ↗</button></div>
+</section>
+<div class="garage"><div class="overline">GARAGE <span>01 / 09</span></div><div id="choose"></div></div>
+<section class="select">
+<div class="overline">ROUTE</div><div class="routes">
+<button class="route alpine" data-track="0" aria-pressed="true"><svg><use href="#mtn"/></svg><span>Alpine Pass</span><i><svg><use href="#check"/></svg></i></button>
+<button class="route bay" data-track="1" aria-pressed="false"><svg><use href="#tower"/></svg><span>Bay City</span><i><svg><use href="#check"/></svg></i></button>
+<button class="route harbor" data-track="2" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zm7-3v15m6-12v15"/></svg><span>Free Roam</span><i><svg><use href="#check"/></svg></i></button>
+</div></section>
+<div id="startBox"><div id="recordTag"></div><button class="primary" id="play"><span class="flag"></span><span id="startText">START DRIVING</span><kbd><svg><use href="#enter"/></svg></kbd></button></div>
+</div>
+<div id="tools">
+<div id="wallet" class="homebutton wallet" title="Pass Credits — earned only by driving"></div>
+<button id="shopBtn" class="homebutton"><svg viewBox="0 0 24 24"><path d="M3 10l2-5h14l2 5M3 10h18v9H3zm4 4h4"/></svg>Showroom</button>
+<button id="records" class="homebutton"><svg viewBox="0 0 24 24"><path d="M6 3h12v5q0 7-6 7T6 8zm0 2H2q0 7 6 7m10-7h4q0 7-6 7m-4 3v5m-5 1h10"/></svg>Records</button>
+<button id="controls" class="homebutton"><svg><use href="#keys"/></svg>Controls</button>
+<button class="round ingame" id="viewBtn" aria-label="Switch camera" title="Switch camera (C)"><svg><use href="#cam"/></svg></button>
+<button class="round" id="sound" aria-label="Mute sound" title="Sound (M)"><svg><use href="#snd"/></svg></button>
+<button class="round" id="fs" aria-label="Full screen" title="Full screen (F)"><svg><use href="#expand"/></svg></button>
+<button class="round ingame" id="pauseBtn" aria-label="Pause" title="Pause (P)"><svg><use href="#pause"/></svg></button>
+</div>
+<div id="driveUI">
+<div id="stats"><div id="routeName">ALPINE PASS</div><div class="readout"><span id="dist">0.00 MI</span><span id="passed">0 PASSED</span></div></div>
+<div id="scorebar"><strong id="pts">0</strong><b id="combo">1×</b><span id="record"></span><div class="comboRail"><i></i></div></div>
+<div id="tele"></div><div id="pcRun"></div><div id="drift"></div><div id="earned"></div><div id="pb"></div><div id="perf"></div>
+<div id="pop"  role="status"></div>
+<div id="prompt">W &nbsp; ACCELERATE &nbsp; / &nbsp; Q &nbsp; E &nbsp; SHIFT &nbsp; / &nbsp; C &nbsp; CAMERA</div>
+<div class="touch">
+<div><button data-key="KeyA" aria-label="Left">‹</button><button data-key="KeyD" aria-label="Right">›</button></div>
+<div><button data-key="KeyX" id="reverse">R</button><button data-key="KeyQ">−</button><button data-key="KeyE">+</button></div>
+<div><button data-key="KeyS">BRK</button><button class="gas" data-key="KeyW">GAS</button></div>
+</div></div>
+<dialog id="panel">
+<div class="phead"><h2 id="ptitle">Controls</h2><button class="round" id="closeBtn" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+<div class="binds">
+<div>Look back <span><kbd>B</kbd></span></div><div>Map <span><kbd>Tab</kbd></span></div>
+<div>Launch <span><kbd>W + S</kbd></span></div>
+<div>Reverse <span><kbd>X</kbd></span></div>
+<div>Indicators <span><kbd>Z</kbd><kbd>V</kbd></span></div>
+<div>Pause <span><kbd>P</kbd></span></div></div>
+<h4 class="psub">Key bindings <small>click to remap</small></h4><div class="binds" id="bindings"></div>
+<p>Arrow keys also drive. Space is the handbrake: pull it with steering to start a drift, then balance the slide with throttle and counter-steer. Hold N to disengage the clutch and rev (Space still revs in the garage). Controllers: RT/LT throttle and brake, left stick steers, LB/RB shift, A handbrake (remappable), Y camera. Shift up when the lights turn red, or stay on the throttle to hit the limiter. Hold W and S at rest, then release S to launch. For a Mustang burnout, hold H and W in first at a stop. Release H to pull away. In Free Roam, use X while stopped to switch direction, then W to move. Clean passes within eight seconds keep your combo alive.</p>
+<div class="setting">Transmission <button id="trans">Manual</button></div>
+<div class="setting">Traction control <button id="tc">On</button></div>
+<div class="setting">Stability control <button id="esc">Off</button></div>
+<div class="setting">Arcade drift assist <button id="driftAssist">On</button></div>
+<div class="setting">Cockpit hands &amp; watch <button id="hands">On</button></div>
+<div class="setting">Traffic <button id="density">Normal</button></div>
+<div class="setting"><span>Graphics &nbsp;<kbd>G</kbd></span><button id="graphics" type="button" aria-label="Compatibility graphics" aria-pressed="false">Auto</button></div>
+<div class="setting">Quality <select id="quality" aria-label="Quality"><option>Low</option><option selected>Medium</option><option>High</option><option>Ultra</option></select></div>
+<div class="setting">Frame counter <button id="counter">Off</button></div>
+<div class="setting">Speed units <button id="unit">MPH</button></div>
+<div class="pactions"><button id="resume" class="primary">Resume</button><button id="quit">Main menu</button></div>
+<details><summary>Credits &amp; audio</summary><p>Engine loops cut, pitch-stabilized and remixed from <a href="https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_RS_-_engine_and_exhaust_sound_(YouTube_1t2wz1iLHJ4).opus" target="_blank" rel="noopener">Porsche 911 GT3 RS – engine and exhaust sound</a> by <a href="https://www.youtube.com/watch?v=1t2wz1iLHJ4" target="_blank" rel="noopener">Supercars67</a> under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. RPM bands and starts adapted from FiExhaust’s <a href="https://commons.wikimedia.org/wiki/File:Lamborghini_Aventador_SVJ_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_NCbywZoYDKE).opus">Aventador SVJ</a> and <a href="https://commons.wikimedia.org/wiki/File:Nissan_GT-R_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_FC-YlgfD7sc).opus">GT-R</a> under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. The SVJ mix approximates a Gintani setup. Corvette ZR1X bank cut from <a href="https://commons.wikimedia.org/wiki/File:Chevrolet_Corvette_Z06_-_engine_and_exhaust_sound_(YouTube_8kg9FOz-zR8).opus" target="_blank" rel="noopener">Chevrolet Corvette Z06 – engine and exhaust sound</a> by Odonnell Chevy Buick; R8 V10 bank cut from <a href="https://commons.wikimedia.org/wiki/File:Lamborghini_Hurac%C3%A1n_Performante_with_Fi_Exhaust_system_-_engine_and_exhaust_sound_(YouTube_p4F3h9Q5Lpo).opus" target="_blank" rel="noopener">Lamborghini Huracán Performante with Fi Exhaust system</a> by FiExhaust (same 5.2 V10 family as the R8), both under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, pitch-flattened, looped and retuned. These are stand-ins, not recordings of a ZR1X or an R8. No licensed Koenigsegg recording was available: the Jesko Attack voice is the Corvette bank re-voiced (EQ, saturation) with synthesized turbo whistle and blow-off. Recorded layers for the GT3 RS, SVJ and GT-R (assets/audio/stems.json lists every source window) come from CARSMANIA’s <a href="https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_(991)_with_Armytrix_exhaust_-_engine_and_exhaust_sound_(YouTube_aDPmym_3HB0).opus" target="_blank" rel="noopener">911 GT3 (991) with Armytrix exhaust</a> and <a href="https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_(992)_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_-ZK8A1PT-4k).opus" target="_blank" rel="noopener">911 GT3 (992) with Fi Exhaust</a>; FiExhaust’s GT-R, Aventador SVJ and <a href="https://commons.wikimedia.org/wiki/File:Lamborghini_Murci%C3%A9lago_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_iyWtAgi6R-s).opus" target="_blank" rel="noopener">Murciélago with Fi Exhaust</a> (the SVJ engine bands are this V12 stand-in); Chester Ng’s <a href="https://commons.wikimedia.org/wiki/File:Lamborghini_Aventador_SV_-_engine_and_exhaust_sound_(YouTube_rhVwG9PpGgQ).opus" target="_blank" rel="noopener">Aventador SV</a>; and, for the GT-R’s flutter, blow-off and pops, Built For Drift’s <a href="https://commons.wikimedia.org/wiki/File:Nissan_200SX_-_engine_and_exhaust_sound_(YouTube_rnzeQ2QDOV8).opus" target="_blank" rel="noopener">Nissan 200SX</a>, nick7100’s <a href="https://commons.wikimedia.org/wiki/File:Peugeot_406_Turbo_(turbocharged,_HKS_blow-off_valve)_-_engine_and_exhaust_sound_(YouTube_kx0Tvu4_K04).opus" target="_blank" rel="noopener">Peugeot 406 Turbo</a>, Hungarian Supercar Spotters’ <a href="https://commons.wikimedia.org/wiki/File:Subaru_WRX_STI_-_engine_and_exhaust_sound_(YouTube--bynUdphkbc).opus" target="_blank" rel="noopener">Subaru WRX STI</a> and Fabio Rojas Pichardo’s <a href="https://commons.wikimedia.org/wiki/File:Toyota_Supra_(A80)_-_engine_and_exhaust_sound_(YouTube_YlRjnMnHRO4).opus" target="_blank" rel="noopener">Toyota Supra (A80)</a>, all under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. Exterior wind from joedeshon’s <a href="https://freesound.org/s/117094/" target="_blank" rel="noopener">windy_driving</a> under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Tyre, cabin wind, road, gear-clunk and turbo recordings by audible-edge, JeffPearson, ra_gun, kyles and EwanPenman11 on Freesound under CC0. The turbo whistle, extra engine harmonics, the other cars’ flutter and impact sounds are synthesized. Adapted <a href="https://willitblender.dev/assets/631920c3-eed7-415e-a7b6-c936a14dd682" target="_blank" rel="noopener">992 model</a> and <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> textures, vegetation, rocks and panoramas under CC0. Mountain photo from Unsplash. <a href="lib/three-license.txt" target="_blank">Three.js</a> · <a href="lib/OFL.txt" target="_blank">Barlow</a>. Independent fan game.</p></details>
+</dialog>
+<dialog id="showroom" aria-label="Showroom"><div class="sr-head"><div><span class="overline">SHOWROOM</span><h2 id="srTitle"></h2></div><div id="srWallet" class="wallet"></div><button class="round" id="srClose" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+<div class="sr-body"><div id="srStage"></div><div class="sr-side"><nav id="srTabs"><button data-tab="paint">Paint</button><button data-tab="wrap">Wrap & vinyl</button><button data-tab="wheels">Wheels & lights</button><button data-tab="body">Body & stance</button><button data-tab="perf">Performance</button><button data-tab="watch">Watches</button><button data-tab="wear">Wardrobe</button><button data-tab="driver">Driver</button></nav><div id="srPanel"></div></div></div></dialog>
+<div id="photo" hidden></div>
+<dialog id="board"><div class="phead"><h2 id="boardTitle">Records</h2><button class="round" id="leave" aria-label="Close"><svg><use href="#close"/></svg></button></div><div id="table"></div></dialog>
+<div id="total" hidden><div class="endTitle">TOTALED</div><div id="summary"></div><div class="actions"><button class="primary" id="restart">Restart</button><button id="change">Change vehicle</button><button id="home">Return to garage</button></div></div>
+<div id="loading"  hidden><div><div class="brand"><b></b>REDLINE</div><progress id="prog" max="100" value="0"></progress><p id="loadMsg">Preparing the road…</p><button id="back" hidden>Return to menu</button></div></div>
+<script type="module" src="main.js?v=9"></script>
+</body></html>

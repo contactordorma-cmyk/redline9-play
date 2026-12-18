@@ -1,0 +1,109 @@
+{
+ "_comment": "Redline Nine audio configuration. Read by sound.js at startup; anything missing falls back to the defaults in sound.js. Keys starting with _ are comments. Levels are in dB unless the name says otherwise. Stem files are listed in stems.json (written by Tools/audio/build_stems.py) and referenced here by role.",
+ "version": 1,
+
+ "_bindings": {
+  "_comment": "Exact telemetry → audio bindings (drive.js / power.js fields, read every ≥12 ms by AudioMotor.update).",
+  "rpm": "Engine layer selection and playbackRate = rpm / layer.recordedRpm (constant-power crossfade in log-RPM between neighbouring layers; hero vs legacy set by heroBand). Synth crank/V12/V8 partials follow rpm/120 (rpm/60 for the V12). Gear whine mesh frequency = rpm/60 × teeth[gear].",
+  "throttle": "Pull vs coast layer balance (torque term), whistle level (0.45 + 0.55 × throttle), intake hiss, crackle enable (throttle < 0.08).",
+  "gear": "Gear-whine tooth count (cars.<car>.gearWhine.teeth[gear-1]).",
+  "boost": "Turbo shaft model (spoolRate / coastRate inertia) → whistle frequency and level; charge-air hiss; flutter intensity on shifts (floored at flutter.minIntensity).",
+  "shift event": "drive.emit('shift', ±1): upshift → ignition-cut dip on the engine envelope (cutDb/cutHoldMs/cutReleaseMs) + shift stem + clunk; downshift → blip stem + rev-match swell (blip.*); turbo cars with flutter.onShift fire flutter on BOTH directions, gated only by flutter.gateMs.",
+  "lift-off event": "power.js emits dvSound ('flutter' for the GT-R, 'dv' otherwise) when the gas is released with boost > 0.25 and rpm > 2,900 → flutter / blow-off stem.",
+  "pop / cut events": "'pop' (overrun or limiter) → pop stem + crackle trail; 'cut' (rev limiter) → short exhaust/engine pulse.",
+  "braking": "Brake-rotor heat in the renderer; audio: braking contributes through skid/slip (tyre beds).",
+  "skid, slip, driftAngle": "tyre_squeal bed level = squealGain × squeal², playbackRate 0.9 + 0.25 × squeal; tyre_scrub for low-grade scrub; procedural hiss under them.",
+  "rearSpin, launch": "burnout bed.",
+  "speed": "wind_ext / wind_int ∝ (speed/82)², road_int ∝ speed/40, gear-whine level ∝ speed/fullSpeed, final-drive whine ∝ wheel rotation, flyby Doppler.",
+  "cam": "0 chase · 1 cockpit (interior) · 2 hood · 3 look-back · 4 bumper → perspective table below (bus trims, low-pass, cabin boom, cabin IR).",
+  "tunnel / city / showroom / roam": "Early-reflection delay network and convolution send level (reverb.*)."
+ },
+
+ "master": {
+  "_comment": "DC block → glue compressor → brick-wall limiter → trim → soft clip (max −0.8 dBFS). Keep limiter threshold ≤ −3 dB so the soft clip almost never engages.",
+  "trimDb": -1.5,
+  "dcBlockHz": 18,
+  "compressor": {"thresholdDb": -14, "ratio": 5, "kneeDb": 12, "attack": 0.004, "release": 0.14},
+  "limiter": {"thresholdDb": -3, "release": 0.08}
+ },
+
+ "buses": {
+  "_comment": "Static bus trims in dB. Each bus also has a meter in the debug HUD (F3).",
+  "engine": 0, "exhaust": 0, "turbo": 0, "driveline": 0, "tyres": -1, "air": -2, "impacts": 0, "ui": -6
+ },
+
+ "perspective": {
+  "_comment": "Per-camera bus offsets (dB), overall low-pass (Hz, or 'cabinTone' = the car's cabin value) and whether the cabin impulse response is used. Engine position (cars.<car>.enginePosition) adds +2 dB under the hood camera for front engines and −4 dB for mid/rear engines on hood and bumper views.",
+  "chase":   {"engine": 0,  "exhaust": 0,  "turbo": 0,  "driveline": -4, "tyres": 0,  "air": 0,  "lowpassHz": 14100, "cabin": 0},
+  "cockpit": {"engine": -1, "exhaust": -5, "turbo": -3, "driveline": 3,  "tyres": -4, "air": -7, "lowpassHz": "cabinTone", "cabin": 1},
+  "hood":    {"engine": 1,  "exhaust": -3, "turbo": 1,  "driveline": -1, "tyres": -1, "air": 2,  "lowpassHz": 11500, "cabin": 0},
+  "bumper":  {"engine": -2, "exhaust": -6, "turbo": -2, "driveline": -2, "tyres": 2,  "air": 3,  "lowpassHz": 9800,  "cabin": 0},
+  "behind":  {"engine": 0,  "exhaust": 1,  "turbo": 0,  "driveline": -4, "tyres": 0,  "air": -1, "lowpassHz": 14100, "cabin": 0}
+ },
+
+ "pitchEq": {
+  "_comment": "Spectral-tilt compensation for pitch-shifted loops (approximates formant preservation): high shelf = −tilt × log2(rate), low shelf = +low × log2(rate), both clamped to ±maxDb.",
+  "shelfHz": 2300, "lowHz": 170, "tiltDbPerOctave": 4, "lowDbPerOctave": 2.2, "maxDb": 6
+ },
+
+ "reverb": {
+  "_comment": "Convolution send levels (linear) per environment, using a generated 1.5 s IR; plus a 90 ms cabin IR in the cockpit. The original early-reflection delay network still runs underneath.",
+  "seconds": 1.5, "open": 0.03, "city": 0.12, "tunnel": 0.32, "showroom": 0.16,
+  "cabinSeconds": 0.09, "cabin": 0.22
+ },
+
+ "cars": {
+  "gtr": {
+   "_comment": "Nissan GT-R R35, modified twin-turbo VR38 V6 (firing order frequency = 3 × rpm/60). Hero stems from 'Nissan GT-R Fi' recording; legacy orders bank fills anything the stems do not cover.",
+   "enginePosition": "front",
+   "cabinBoomDb": 4,
+   "engine": {"source": "blend", "heroBand": null, "crossfadeRpm": 600, "pitchRange": [0.5, 2.0], "heroTrimDb": 4.5, "legacyTrimDb": 0,
+              "_trim": "Hero loops are normalised to −18 dBFS RMS, legacy orders slices measure −13.5 dBFS: +4.5 dB matches them at the crossover.",
+              "_heroBand": "null = the RPM span of the hero pull/coast/idle stems; set [lo, hi] to force."},
+   "turbo": {
+    "_comment": "Shaft inertia, whistle and flutter. Flutter = compressor surge 'stu-tu-tu' on lift-off AND on every up/down shift; only gateMs prevents two from stacking.",
+    "spoolRate": 4.5, "coastRate": 1.4,
+    "whistleMinHz": 1800, "whistleMaxHz": 7200, "whistleGain": 0.06, "bladeGain": 0.022, "hissGain": 0.3,
+    "flutter": {"onLift": true, "onShift": true, "gateMs": 90, "minIntensity": 0.55, "gain": 0.8, "synthWithStem": 0.45}
+   },
+   "pops": {"gain": 0.75, "trail": [1, 4], "trailGain": 0.32, "synthWithStem": 0.5},
+   "crackle": {"_comment": "Random overrun crackle while off throttle above minRpmFrac × redline.", "perSecond": 4, "minRpmFrac": 0.5, "gain": 0.3},
+   "shift": {"cutDb": -9, "cutHoldMs": 30, "cutReleaseMs": 50, "gain": 0.45}
+  },
+
+  "svj": {
+   "_comment": "Lamborghini Aventador SVJ, naturally aspirated 6.5 L V12 (6 × rpm/60). No turbo. ISR single-clutch: hard upshift cut and kick; rev-matched blips on every downshift.",
+   "enginePosition": "mid",
+   "cabinBoomDb": 3,
+   "engine": {"source": "blend", "heroBand": null, "crossfadeRpm": 600, "pitchRange": [0.5, 2.0], "heroTrimDb": 4.5, "legacyTrimDb": 0},
+   "blip": {"gain": 0.65, "swellDb": 4, "decayMs": 180, "burble": true, "burbleGain": 0.28},
+   "pops": {"gain": 0.7, "trail": [0, 2], "trailGain": 0.26, "synthWithStem": 0.5},
+   "crackle": {"perSecond": 2.5, "minRpmFrac": 0.55, "gain": 0.26},
+   "shift": {"cutDb": -14, "cutHoldMs": 55, "cutReleaseMs": 60, "gain": 0.5, "thumpGain": 1.3}
+  },
+
+  "rs": {
+   "_comment": "Porsche 911 GT3 RS, 4.0 L flat-six to 9,000 rpm (3 × rpm/60). The five legacy band WAVs (hash-locked) carry 6,000 rpm and up; hero stems carry idle to 6,000 rpm. Straight-cut gear whine scales with speed and torque; sharp ignition cuts on upshifts.",
+   "enginePosition": "rear",
+   "cabinBoomDb": 3,
+   "crankGlue": 0.6,
+   "engine": {"source": "blend", "heroBand": [0, 6000], "crossfadeRpm": 600, "pitchRange": [0.5, 2.0], "heroTrimDb": 3.4, "legacyTrimDb": 0,
+              "_trim": "Band WAVs measure −11.1 dBFS RMS with a lower layer weight (≈1.11 vs ≈1.65 for pull layers at full load): +3.4 dB matches the hero loops to them at 6,000–6,600 rpm."},
+   "gearWhine": {
+    "_comment": "Mesh frequency = rpm/60 × teeth[gear-1]; final drive = wheel rev/s × ringTeeth. Level = baseGain × min(1, speed/fullSpeed) × (1 − torqueShare + torqueShare × |torque|).",
+    "teeth": [13, 17, 21, 25, 28, 31, 33], "ringTeeth": 41,
+    "baseGain": 0.035, "fullSpeed": 45, "torqueShare": 0.6, "finalDriveShare": 0.3
+   },
+   "shift": {"cutDb": -16, "cutHoldMs": 42, "cutReleaseMs": 40, "gain": 0.45}
+  }
+ },
+
+ "shared": {
+  "tyres": {"skid": 0.55, "slip": 0.5, "drift": 0.7, "squealGain": 0.5, "scrubGain": 0.3, "burnoutGain": 0.55, "synthWithStems": 0.3},
+  "wind": {"extGain": 0.45, "intGain": 0.35, "synthWithStems": 0.15},
+  "road": {"intGain": 0.3, "extGain": 0},
+  "shiftClunk": {"gain": 0.35}
+ },
+
+ "disabledStems": []
+}

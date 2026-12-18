@@ -1,0 +1,1631 @@
+[
+ {
+  "file": "gtr/blip_1.wav",
+  "car": "gtr",
+  "role": "blip",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 1.18,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -15.49,
+  "lufs": -16.3,
+  "seam": null,
+  "source": {
+   "clip": "01 Nissan GT-R R35/Nissan GT-R with Fi Exhaust",
+   "t0": 183.12,
+   "t1": 184.3,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "downshift blip ~2270->3120 rpm in gear"
+ },
+ {
+  "file": "gtr/blip_2.wav",
+  "car": "gtr",
+  "role": "blip",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 1.45,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -13.19,
+  "lufs": -14.6,
+  "seam": null,
+  "source": {
+   "clip": "01 Nissan GT-R R35/Nissan GT-R with Fi Exhaust",
+   "t0": 44.45,
+   "t1": 45.9,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "stationary rev blip"
+ },
+ {
+  "file": "gtr/bov_1.wav",
+  "car": "gtr",
+  "role": "bov",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.35,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -15.12,
+  "lufs": null,
+  "seam": null,
+  "source": {
+   "clip": "13 Turbo flutter and other turbo cars/Peugeot 406 Turbo turbocharged HKS blow-off valve",
+   "t0": 9.8,
+   "t1": 10.15,
+   "license": "nick7100, CC BY 3.0"
+  },
+  "notes": "borrowed: HKS BOV (Peugeot 406 Turbo)"
+ },
+ {
+  "file": "gtr/bov_2.wav",
+  "car": "gtr",
+  "role": "bov",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.33,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -16.05,
+  "lufs": null,
+  "seam": null,
+  "source": {
+   "clip": "13 Turbo flutter and other turbo cars/Peugeot 406 Turbo turbocharged HKS blow-off valve",
+   "t0": 32.22,
+   "t1": 32.55,
+   "license": "nick7100, CC BY 3.0"
+  },
+  "notes": "borrowed: HKS BOV (Peugeot 406 Turbo)"
+ },
+ {
+  "file": "gtr/bov_3.wav",
+  "car": "gtr",
+  "role": "bov",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.25,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -16.39,
+  "lufs": null,
+  "seam": null,
+  "source": {
+   "clip": "13 Turbo flutter and other turbo cars/Peugeot 406 Turbo turbocharged HKS blow-off valve",
+   "t0": 41.95,
+   "t1": 42.2,
+   "license": "nick7100, CC BY 3.0"
+  },
+  "notes": "borrowed: HKS BOV (Peugeot 406 Turbo)"
+ },
+ {
+  "file": "gtr/bov_4.wav",
+  "car": "gtr",
+  "role": "bov",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.32,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -16.61,
+  "lufs": null,
+  "seam": null,
+  "source": {
+   "clip": "13 Turbo flutter and other turbo cars/Peugeot 406 Turbo turbocharged HKS blow-off valve",
+   "t0": 67.98,
+   "t1": 68.3,
+   "license": "nick7100, CC BY 3.0"
+  },
+  "notes": "borrowed: HKS BOV (Peugeot 406 Turbo)"
+ },
+ {
+  "file": "gtr/coast_2600.wav",
+  "car": "gtr",
+  "role": "coast",
+  "loop": true,
+  "rpm": 2600,
+  "recordedRpm": 2600,
+  "durationSec": 1.246,
+  "peakDbfs": -9.2,
+  "rmsDbfs": -18.0,
+  "lufs": -18.9,
+  "seam": {
+   "corr": 0.867,
+   "jumpRatio": 1.05
+  },
+  "source": {
+   "clip": "01 Nissan GT-R R35/Nissan GT-R with Fi Exhaust",
+   "t0": 181.6,
+   "t1": 183.2,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 2292-2735 flattened to 2600"
+ },
+ {
+  "file": "gtr/coast_3550.wav",
+  "car": "gtr",
+  "role": "coast",
+  "loop": true,
+  "rpm": 3550,
+  "recordedRpm": 3550,
+  "durationSec": 0.845,
+  "peakDbfs": -8.11,
+  "rmsDbfs": -18.0,
+  "lufs": -19.2,
+  "seam": {
+   "corr": 0.733,
+   "jumpRatio": 1.37
+  },
+  "source": {
+   "clip": "01 Nissan GT-R R35/Nissan GT-R with Fi Exhaust",
+   "t0": 205.3,
+   "t1": 207.4,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 3385-3749 flattened to 3550"
+ },
+ {
+  "file": "gtr/coast_4300.wav",
+  "car": "gtr",
+  "role": "coast",
+  "loop": true,
+  "rpm": 4300,
+  "recordedRpm": 4300,
+  "durationSec": 1.034,
+  "peakDbfs": -9.3,
+  "rmsDbfs": -18.0,
+  "lufs": -19.0,
+  "seam": {
+   "corr": 0.868,
+   "jumpRatio": 0.22
+  },
+  "source": {
+   "clip": "01 Nissan GT-R R35/Nissan GT-R with Fi Exhaust",
+   "t0": 170.2,
+   "t1": 172.0,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 3958-4478 flattened to 4300"
+ },
+ {
+  "file": "gtr/coast_4900.wav",
+  "car": "gtr",
+  "role": "coast",
+  "loop": true,
+  "rpm": 4900,
+  "recordedRpm": 4900,
+  "durationSec": 2.081,
+  "peakDbfs": -10.57,
+  "rmsDbfs": -18.0,
+  "lufs": -18.8,
+  "seam": {
+   "corr": 0.966,
+   "jumpRatio": 0.79
+  },
+  "source": {
+   "clip": "01 Nissan GT-R R35/Nissan GT-R with Fi Exhaust",
+   "t0": 166.9,
+   "t1": 169.4,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 4686-5194 flattened to 4900"
+ },
+ {
+  "file": "gtr/flutter_1.wav",
+  "car": "gtr",
+  "role": "flutter",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.57,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -13.07,
+  "lufs": -13.1,
+  "seam": null,
+  "source": {
+   "clip": "13 Turbo flutter and other turbo cars/Nissan 200SX",
+   "t0": 31.93,
+   "t1": 32.5,
+   "license": "Built For Drift, CC BY 3.0"
+  },
+  "notes": "borrowed: 200SX lift-off chatter ~13 Hz. source master is clipped/limited (true peak > 0 dBFS); window accepted, flat tops not audible after processing"
+ },
+ {
+  "file": "gtr/flutter_2.wav",
+  "car": "gtr",
+  "role": "flutter",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.55,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -14.06,
+  "lufs": -14.3,
+  "seam": null,
+  "source": {
+   "clip": "13 Turbo flutter and other turbo cars/Nissan 200SX",
+   "t0": 32.5,
+   "t1": 33.05,
+   "license": "Built For Drift, CC BY 3.0"
+  },
+  "notes": "borrowed: 200SX lift-off chatter. source master is clipped/limited (true peak > 0 dBFS); window accepted, flat tops not audible after processing"
+ },
+ {
+  "file": "gtr/flutter_3.wav",
+  "car": "gtr",
+  "role": "flutter",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.48,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -17.37,
+  "lufs": -16.6,
+  "seam": null,
+  "source": {
+   "clip": "13 Turbo flutter and other turbo cars/Nissan 200SX",
+   "t0": 85.82,
+   "t1": 86.3,
+   "license": "Built For Drift, CC BY 3.0"
+  },
+  "notes": "borrowed: 200SX lift-off chatter. source master is clipped/limited (true peak > 0 dBFS); window accepted, flat tops not audible after processing"
+ },
+ {
+  "file": "gtr/flutter_4.wav",
+  "car": "gtr",
+  "role": "flutter",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.45,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -18.08,
+  "lufs": -17.5,
+  "seam": null,
+  "source": {
+   "clip": "13 Turbo flutter and other turbo cars/Nissan 200SX",
+   "t0": 86.85,
+   "t1": 87.3,
+   "license": "Built For Drift, CC BY 3.0"
+  },
+  "notes": "borrowed: 200SX lift-off chatter. source master is clipped/limited (true peak > 0 dBFS); window accepted, flat tops not audible after processing"
+ },
+ {
+  "file": "gtr/flutter_5.wav",
+  "car": "gtr",
+  "role": "flutter",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.6,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -17.76,
+  "lufs": -16.4,
+  "seam": null,
+  "source": {
+   "clip": "13 Turbo flutter and other turbo cars/Turbo Spooling and Blow Off by EwanPenman11",
+   "t0": 0.82,
+   "t1": 1.42,
+   "license": "EwanPenman11, CC0"
+  },
+  "notes": "borrowed: ~16 Hz flutter, very quiet source (gain +~37 dB, noise floor raised)"
+ },
+ {
+  "file": "gtr/idle.wav",
+  "car": "gtr",
+  "role": "idle",
+  "loop": true,
+  "rpm": 865,
+  "recordedRpm": 1350,
+  "durationSec": 3.286,
+  "peakDbfs": -9.76,
+  "rmsDbfs": -18.0,
+  "lufs": -19.8,
+  "seam": {
+   "corr": 0.977,
+   "jumpRatio": 0.19
+  },
+  "source": {
+   "clip": "01 Nissan GT-R R35/Nissan GT-R with Fi Exhaust",
+   "t0": 232.0,
+   "t1": 238.4,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 1354-1510 flattened to 1350; recording only has fast idle (~1370 rpm); game idle is 865: pitch down or use as-is. source master is clipped/limited (true peak > 0 dBFS); window accepted, flat tops not audible after processing"
+ },
+ {
+  "file": "gtr/pop_1.wav",
+  "car": "gtr",
+  "role": "pop",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.185,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -20.3,
+  "lufs": null,
+  "seam": null,
+  "source": {
+   "clip": "01 Nissan GT-R R35/Nissan GT-R with Fi Exhaust",
+   "t0": 47.765,
+   "t1": 47.95,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "GT-R limiter crack"
+ },
+ {
+  "file": "gtr/pop_2.wav",
+  "car": "gtr",
+  "role": "pop",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.219,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -15.35,
+  "lufs": null,
+  "seam": null,
+  "source": {
+   "clip": "01 Nissan GT-R R35/Nissan GT-R with Fi Exhaust",
+   "t0": 120.281,
+   "t1": 120.5,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "GT-R upshift crackle (engine tone under it)"
+ },
+ {
+  "file": "gtr/pop_3.wav",
+  "car": "gtr",
+  "role": "pop",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.22,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -21.75,
+  "lufs": null,
+  "seam": null,
+  "source": {
+   "clip": "13 Turbo flutter and other turbo cars/Subaru WRX STI",
+   "t0": 72.165,
+   "t1": 72.385,
+   "license": "Hungarian Supercar Spotters, CC BY 3.0"
+  },
+  "notes": "borrowed: Subaru WRX STI overrun bang"
+ },
+ {
+  "file": "gtr/pop_4.wav",
+  "car": "gtr",
+  "role": "pop",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.24,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -23.41,
+  "lufs": null,
+  "seam": null,
+  "source": {
+   "clip": "13 Turbo flutter and other turbo cars/Subaru WRX STI",
+   "t0": 89.995,
+   "t1": 90.235,
+   "license": "Hungarian Supercar Spotters, CC BY 3.0"
+  },
+  "notes": "borrowed: Subaru WRX STI overrun bang"
+ },
+ {
+  "file": "gtr/pop_5.wav",
+  "car": "gtr",
+  "role": "pop",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.175,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -21.61,
+  "lufs": null,
+  "seam": null,
+  "source": {
+   "clip": "13 Turbo flutter and other turbo cars/Subaru WRX STI",
+   "t0": 251.015,
+   "t1": 251.19,
+   "license": "Hungarian Supercar Spotters, CC BY 3.0"
+  },
+  "notes": "borrowed: Subaru WRX STI overrun bang"
+ },
+ {
+  "file": "gtr/pop_6.wav",
+  "car": "gtr",
+  "role": "pop",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.375,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -20.89,
+  "lufs": null,
+  "seam": null,
+  "source": {
+   "clip": "13 Turbo flutter and other turbo cars/Toyota Supra A80",
+   "t0": 21.935,
+   "t1": 22.31,
+   "license": "Fabio Rojas Pichardo, CC BY 3.0"
+  },
+  "notes": "borrowed: Toyota Supra A80 (2JZ) crackle"
+ },
+ {
+  "file": "gtr/pull_1250.wav",
+  "car": "gtr",
+  "role": "pull",
+  "loop": true,
+  "rpm": 1250,
+  "recordedRpm": 1250,
+  "durationSec": 1.344,
+  "peakDbfs": -7.44,
+  "rmsDbfs": -18.0,
+  "lufs": -20.0,
+  "seam": {
+   "corr": 0.902,
+   "jumpRatio": 0.56
+  },
+  "source": {
+   "clip": "01 Nissan GT-R R35/Nissan GT-R with Fi Exhaust",
+   "t0": 135.9,
+   "t1": 137.7,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 1093-1406 flattened to 1250; low-rpm tip-in; true ridge 62.5 Hz (the brighter line here is order 4.5)"
+ },
+ {
+  "file": "gtr/pull_2000.wav",
+  "car": "gtr",
+  "role": "pull",
+  "loop": true,
+  "rpm": 2000,
+  "recordedRpm": 2000,
+  "durationSec": 1.565,
+  "peakDbfs": -8.07,
+  "rmsDbfs": -18.0,
+  "lufs": -19.4,
+  "seam": {
+   "corr": 0.76,
+   "jumpRatio": 0.53
+  },
+  "source": {
+   "clip": "01 Nissan GT-R R35/Nissan GT-R with Fi Exhaust",
+   "t0": 114.55,
+   "t1": 116.45,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 1718-2344 flattened to 2000"
+ },
+ {
+  "file": "gtr/pull_2750.wav",
+  "car": "gtr",
+  "role": "pull",
+  "loop": true,
+  "rpm": 2750,
+  "recordedRpm": 2750,
+  "durationSec": 0.612,
+  "peakDbfs": -10.99,
+  "rmsDbfs": -18.0,
+  "lufs": -18.8,
+  "seam": {
+   "corr": 0.948,
+   "jumpRatio": 1.26
+  },
+  "source": {
+   "clip": "01 Nissan GT-R R35/Nissan GT-R with Fi Exhaust",
+   "t0": 194.4,
+   "t1": 195.8,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 2265-3169 flattened to 2750; fast sweep: short loop chosen for seam corr 0.95 (1.0 s loop only reached 0.82)"
+ },
+ {
+  "file": "gtr/pull_3500.wav",
+  "car": "gtr",
+  "role": "pull",
+  "loop": true,
+  "rpm": 3500,
+  "recordedRpm": 3500,
+  "durationSec": 0.611,
+  "peakDbfs": -9.26,
+  "rmsDbfs": -18.0,
+  "lufs": -18.9,
+  "seam": {
+   "corr": 0.864,
+   "jumpRatio": 1.76
+  },
+  "source": {
+   "clip": "01 Nissan GT-R R35/Nissan GT-R with Fi Exhaust",
+   "t0": 186.8,
+   "t1": 188.25,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 2773-3946 flattened to 3500; fast sweep: short loop chosen for seam corr"
+ },
+ {
+  "file": "gtr/pull_4250.wav",
+  "car": "gtr",
+  "role": "pull",
+  "loop": true,
+  "rpm": 4250,
+  "recordedRpm": 4250,
+  "durationSec": 1.295,
+  "peakDbfs": -8.85,
+  "rmsDbfs": -18.0,
+  "lufs": -18.8,
+  "seam": {
+   "corr": 0.865,
+   "jumpRatio": 2.73
+  },
+  "source": {
+   "clip": "01 Nissan GT-R R35/Nissan GT-R with Fi Exhaust",
+   "t0": 187.6,
+   "t1": 189.1,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 3438-4948 flattened to 4250; overlaps the 3500 window by 0.65 s (same sweep)"
+ },
+ {
+  "file": "gtr/pull_5000.wav",
+  "car": "gtr",
+  "role": "pull",
+  "loop": true,
+  "rpm": 5000,
+  "recordedRpm": 5000,
+  "durationSec": 1.201,
+  "peakDbfs": -10.74,
+  "rmsDbfs": -18.0,
+  "lufs": -18.7,
+  "seam": {
+   "corr": 0.808,
+   "jumpRatio": 1.7
+  },
+  "source": {
+   "clip": "01 Nissan GT-R R35/Nissan GT-R with Fi Exhaust",
+   "t0": 198.6,
+   "t1": 200.2,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 4297-6328 flattened to 5000"
+ },
+ {
+  "file": "gtr/pull_5750.wav",
+  "car": "gtr",
+  "role": "pull",
+  "loop": true,
+  "rpm": 5750,
+  "recordedRpm": 5750,
+  "durationSec": 1.02,
+  "peakDbfs": -12.07,
+  "rmsDbfs": -18.0,
+  "lufs": -18.7,
+  "seam": {
+   "corr": 0.928,
+   "jumpRatio": 1.38
+  },
+  "source": {
+   "clip": "01 Nissan GT-R R35/Nissan GT-R with Fi Exhaust",
+   "t0": 153.55,
+   "t1": 155.05,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 4998-6408 flattened to 5750"
+ },
+ {
+  "file": "gtr/pull_6500.wav",
+  "car": "gtr",
+  "role": "pull",
+  "loop": true,
+  "rpm": 6500,
+  "recordedRpm": 6500,
+  "durationSec": 1.016,
+  "peakDbfs": -11.17,
+  "rmsDbfs": -18.0,
+  "lufs": -18.7,
+  "seam": {
+   "corr": 0.906,
+   "jumpRatio": 0.5
+  },
+  "source": {
+   "clip": "01 Nissan GT-R R35/Nissan GT-R with Fi Exhaust",
+   "t0": 200.0,
+   "t1": 201.35,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 5729-6822 flattened to 6500"
+ },
+ {
+  "file": "gtr/start.wav",
+  "car": "gtr",
+  "role": "start",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 2.35,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -16.91,
+  "lufs": -17.1,
+  "seam": null,
+  "source": {
+   "clip": "01 Nissan GT-R R35/Nissan GT-R with Fi Exhaust",
+   "t0": 19.45,
+   "t1": 21.8,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "crank + flare to ~2100 rpm"
+ },
+ {
+  "file": "svj/blip_1.wav",
+  "car": "svj",
+  "role": "blip",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 1.65,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -15.43,
+  "lufs": -12.6,
+  "seam": null,
+  "source": {
+   "clip": "04 Lamborghini Aventador SVJ and SV/Lamborghini Aventador SV 2",
+   "t0": 11.85,
+   "t1": 13.5,
+   "license": "Chester Ng, CC BY 3.0"
+  },
+  "notes": "Aventador SV free rev; source master is clipped/limited (true peak > 0 dBFS); window accepted, flat tops not audible after processing"
+ },
+ {
+  "file": "svj/blip_2.wav",
+  "car": "svj",
+  "role": "blip",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 1.55,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -20.08,
+  "lufs": -16.4,
+  "seam": null,
+  "source": {
+   "clip": "04 Lamborghini Aventador SVJ and SV/Lamborghini Aventador SV 2",
+   "t0": 13.75,
+   "t1": 15.3,
+   "license": "Chester Ng, CC BY 3.0"
+  },
+  "notes": "Aventador SV free rev; source master is clipped/limited (true peak > 0 dBFS); window accepted, flat tops not audible after processing"
+ },
+ {
+  "file": "svj/coast_3400.wav",
+  "car": "svj",
+  "role": "coast",
+  "loop": true,
+  "rpm": 3400,
+  "recordedRpm": 3400,
+  "durationSec": 0.884,
+  "peakDbfs": -10.52,
+  "rmsDbfs": -18.0,
+  "lufs": -18.8,
+  "seam": {
+   "corr": 0.961,
+   "jumpRatio": 1.36
+  },
+  "source": {
+   "clip": "05 Other Lamborghini V12/Lamborghini Murcielago with Fi Exhaust",
+   "t0": 266.9,
+   "t1": 267.95,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 3261-3475 flattened to 3400"
+ },
+ {
+  "file": "svj/coast_3900.wav",
+  "car": "svj",
+  "role": "coast",
+  "loop": true,
+  "rpm": 3900,
+  "recordedRpm": 3900,
+  "durationSec": 1.201,
+  "peakDbfs": -8.94,
+  "rmsDbfs": -18.0,
+  "lufs": -18.7,
+  "seam": {
+   "corr": 0.752,
+   "jumpRatio": 2.1
+  },
+  "source": {
+   "clip": "05 Other Lamborghini V12/Lamborghini Murcielago with Fi Exhaust",
+   "t0": 260.0,
+   "t1": 261.8,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 3749-3979 flattened to 3900"
+ },
+ {
+  "file": "svj/coast_4200.wav",
+  "car": "svj",
+  "role": "coast",
+  "loop": true,
+  "rpm": 4200,
+  "recordedRpm": 4200,
+  "durationSec": 2.086,
+  "peakDbfs": -8.07,
+  "rmsDbfs": -18.0,
+  "lufs": -18.5,
+  "seam": {
+   "corr": 0.901,
+   "jumpRatio": 0.79
+  },
+  "source": {
+   "clip": "05 Other Lamborghini V12/Lamborghini Murcielago with Fi Exhaust",
+   "t0": 270.6,
+   "t1": 273.5,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 4197-4257 flattened to 4200; steady light-throttle/overrun plateau inside the lift-off"
+ },
+ {
+  "file": "svj/idle.wav",
+  "car": "svj",
+  "role": "idle",
+  "loop": true,
+  "rpm": 920,
+  "recordedRpm": 950,
+  "durationSec": 3.158,
+  "peakDbfs": -8.28,
+  "rmsDbfs": -18.0,
+  "lufs": -18.8,
+  "seam": {
+   "corr": 0.885,
+   "jumpRatio": 2.4
+  },
+  "source": {
+   "clip": "05 Other Lamborghini V12/Lamborghini Murcielago with Fi Exhaust",
+   "t0": 384.0,
+   "t1": 392.0,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 937-976 flattened to 950; Murcielago V12 warm idle; source master is clipped/limited (true peak > 0 dBFS); window accepted, flat tops not audible after processing"
+ },
+ {
+  "file": "svj/pop_1.wav",
+  "car": "svj",
+  "role": "pop",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.37,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -19.68,
+  "lufs": null,
+  "seam": null,
+  "source": {
+   "clip": "04 Lamborghini Aventador SVJ and SV/Lamborghini Aventador SVJ with Fi Exhaust",
+   "t0": 164.43,
+   "t1": 164.8,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "Aventador SVJ overrun crackle"
+ },
+ {
+  "file": "svj/pop_2.wav",
+  "car": "svj",
+  "role": "pop",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.285,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -17.98,
+  "lufs": null,
+  "seam": null,
+  "source": {
+   "clip": "04 Lamborghini Aventador SVJ and SV/Lamborghini Aventador SVJ with Fi Exhaust",
+   "t0": 142.015,
+   "t1": 142.3,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "Aventador SVJ overrun bang"
+ },
+ {
+  "file": "svj/pop_3.wav",
+  "car": "svj",
+  "role": "pop",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.315,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -16.0,
+  "lufs": null,
+  "seam": null,
+  "source": {
+   "clip": "04 Lamborghini Aventador SVJ and SV/Lamborghini Aventador SVJ with Fi Exhaust",
+   "t0": 140.365,
+   "t1": 140.68,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "Aventador SVJ crackle cluster"
+ },
+ {
+  "file": "svj/pop_4.wav",
+  "car": "svj",
+  "role": "pop",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.25,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -15.67,
+  "lufs": null,
+  "seam": null,
+  "source": {
+   "clip": "04 Lamborghini Aventador SVJ and SV/Lamborghini Aventador SVJ with Fi Exhaust",
+   "t0": 158.3,
+   "t1": 158.55,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "Aventador SVJ overrun pop"
+ },
+ {
+  "file": "svj/pop_5.wav",
+  "car": "svj",
+  "role": "pop",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.235,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -17.13,
+  "lufs": null,
+  "seam": null,
+  "source": {
+   "clip": "04 Lamborghini Aventador SVJ and SV/Lamborghini Aventador SVJ with Fi Exhaust",
+   "t0": 146.715,
+   "t1": 146.95,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "Aventador SVJ overrun pop"
+ },
+ {
+  "file": "svj/pull_2400.wav",
+  "car": "svj",
+  "role": "pull",
+  "loop": true,
+  "rpm": 2400,
+  "recordedRpm": 2400,
+  "durationSec": 0.949,
+  "peakDbfs": -9.61,
+  "rmsDbfs": -18.0,
+  "lufs": -18.0,
+  "seam": {
+   "corr": 0.758,
+   "jumpRatio": 0.37
+  },
+  "source": {
+   "clip": "05 Other Lamborghini V12/Lamborghini Murcielago with Fi Exhaust",
+   "t0": 579.6,
+   "t1": 580.7,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 2030-2525 flattened to 2400"
+ },
+ {
+  "file": "svj/pull_3000.wav",
+  "car": "svj",
+  "role": "pull",
+  "loop": true,
+  "rpm": 3000,
+  "recordedRpm": 3000,
+  "durationSec": 0.96,
+  "peakDbfs": -9.09,
+  "rmsDbfs": -18.0,
+  "lufs": -18.7,
+  "seam": {
+   "corr": 0.889,
+   "jumpRatio": 1.7
+  },
+  "source": {
+   "clip": "05 Other Lamborghini V12/Lamborghini Murcielago with Fi Exhaust",
+   "t0": 580.7,
+   "t1": 581.9,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 2535-3422 flattened to 3000"
+ },
+ {
+  "file": "svj/pull_3700.wav",
+  "car": "svj",
+  "role": "pull",
+  "loop": true,
+  "rpm": 3700,
+  "recordedRpm": 3700,
+  "durationSec": 0.324,
+  "peakDbfs": -12.03,
+  "rmsDbfs": -18.0,
+  "lufs": null,
+  "seam": {
+   "corr": 0.83,
+   "jumpRatio": 2.1
+  },
+  "source": {
+   "clip": "05 Other Lamborghini V12/Lamborghini Murcielago with Fi Exhaust",
+   "t0": 581.8,
+   "t1": 582.3,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 3320-4063 flattened to 3700; 1st-gear sweep; short loop (the 245.5-246.6 s window only sealed at corr 0.46)"
+ },
+ {
+  "file": "svj/pull_4800.wav",
+  "car": "svj",
+  "role": "pull",
+  "loop": true,
+  "rpm": 4800,
+  "recordedRpm": 4800,
+  "durationSec": 0.422,
+  "peakDbfs": -7.36,
+  "rmsDbfs": -18.0,
+  "lufs": -18.4,
+  "seam": {
+   "corr": 0.783,
+   "jumpRatio": 0.03
+  },
+  "source": {
+   "clip": "05 Other Lamborghini V12/Lamborghini Murcielago with Fi Exhaust",
+   "t0": 582.5,
+   "t1": 583.0,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 4452-5235 flattened to 4800; 1st-gear sweep; short loop"
+ },
+ {
+  "file": "svj/pull_5450.wav",
+  "car": "svj",
+  "role": "pull",
+  "loop": true,
+  "rpm": 5450,
+  "recordedRpm": 5450,
+  "durationSec": 1.236,
+  "peakDbfs": -9.79,
+  "rmsDbfs": -18.0,
+  "lufs": -18.2,
+  "seam": {
+   "corr": 0.886,
+   "jumpRatio": 0.37
+  },
+  "source": {
+   "clip": "05 Other Lamborghini V12/Lamborghini Murcielago with Fi Exhaust",
+   "t0": 588.0,
+   "t1": 589.4,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 5183-5704 flattened to 5450"
+ },
+ {
+  "file": "svj/pull_6000.wav",
+  "car": "svj",
+  "role": "pull",
+  "loop": true,
+  "rpm": 6000,
+  "recordedRpm": 6000,
+  "durationSec": 0.981,
+  "peakDbfs": -10.24,
+  "rmsDbfs": -18.0,
+  "lufs": -18.6,
+  "seam": {
+   "corr": 0.927,
+   "jumpRatio": 0.56
+  },
+  "source": {
+   "clip": "05 Other Lamborghini V12/Lamborghini Murcielago with Fi Exhaust",
+   "t0": 589.7,
+   "t1": 590.9,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 5837-6223 flattened to 6000"
+ },
+ {
+  "file": "svj/pull_6650.wav",
+  "car": "svj",
+  "role": "pull",
+  "loop": true,
+  "rpm": 6650,
+  "recordedRpm": 6650,
+  "durationSec": 1.03,
+  "peakDbfs": -10.64,
+  "rmsDbfs": -18.0,
+  "lufs": -18.4,
+  "seam": {
+   "corr": 0.921,
+   "jumpRatio": 1.05
+  },
+  "source": {
+   "clip": "05 Other Lamborghini V12/Lamborghini Murcielago with Fi Exhaust",
+   "t0": 586.3,
+   "t1": 587.65,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 6209-6954 flattened to 6650"
+ },
+ {
+  "file": "svj/pull_7200.wav",
+  "car": "svj",
+  "role": "pull",
+  "loop": true,
+  "rpm": 7200,
+  "recordedRpm": 7200,
+  "durationSec": 0.533,
+  "peakDbfs": -9.39,
+  "rmsDbfs": -18.0,
+  "lufs": -18.0,
+  "seam": {
+   "corr": 0.758,
+   "jumpRatio": 0.17
+  },
+  "source": {
+   "clip": "05 Other Lamborghini V12/Lamborghini Murcielago with Fi Exhaust",
+   "t0": 254.3,
+   "t1": 255.5,
+   "license": "FiExhaust, CC BY 3.0"
+  },
+  "notes": "source rpm 6818-7421 flattened to 7200; highest revs available (~7400 max vs 8700 limiter)"
+ },
+ {
+  "file": "svj/start.wav",
+  "car": "svj",
+  "role": "start",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 2.4,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -18.89,
+  "lufs": -19.8,
+  "seam": null,
+  "source": {
+   "clip": "04 Lamborghini Aventador SVJ and SV/Lamborghini Aventador SV 2",
+   "t0": 2.8,
+   "t1": 5.2,
+   "license": "Chester Ng, CC BY 3.0"
+  },
+  "notes": "Aventador SV crank + flare, settles to ~840 rpm idle; source master is clipped/limited (true peak > 0 dBFS); window accepted, flat tops not audible after processing"
+ },
+ {
+  "file": "rs/blip_1.wav",
+  "car": "rs",
+  "role": "blip",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 1.6,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -16.47,
+  "lufs": -16.4,
+  "seam": null,
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 991 with Armytrix exhaust",
+   "t0": 97.85,
+   "t1": 99.45,
+   "license": "CARSMANIA, CC BY 3.0"
+  },
+  "notes": "stationary rev blip; source master is clipped/limited (true peak > 0 dBFS); window accepted, flat tops not audible after processing"
+ },
+ {
+  "file": "rs/blip_2.wav",
+  "car": "rs",
+  "role": "blip",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 1.5,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -15.76,
+  "lufs": -15.9,
+  "seam": null,
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 991 with Armytrix exhaust",
+   "t0": 100.55,
+   "t1": 102.05,
+   "license": "CARSMANIA, CC BY 3.0"
+  },
+  "notes": "stationary rev blip; source master is clipped/limited (true peak > 0 dBFS); window accepted, flat tops not audible after processing"
+ },
+ {
+  "file": "rs/coast_5300.wav",
+  "car": "rs",
+  "role": "coast",
+  "loop": true,
+  "rpm": 5300,
+  "recordedRpm": 5300,
+  "durationSec": 0.61,
+  "peakDbfs": -10.33,
+  "rmsDbfs": -18.0,
+  "lufs": -19.0,
+  "seam": {
+   "corr": 0.784,
+   "jumpRatio": 0.02
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 991 with Armytrix exhaust",
+   "t0": 81.2,
+   "t1": 83.1,
+   "license": "CARSMANIA, CC BY 3.0"
+  },
+  "notes": "source rpm 4922-5625 flattened to 5300"
+ },
+ {
+  "file": "rs/coast_5600.wav",
+  "car": "rs",
+  "role": "coast",
+  "loop": true,
+  "rpm": 5600,
+  "recordedRpm": 5600,
+  "durationSec": 1.008,
+  "peakDbfs": -12.79,
+  "rmsDbfs": -18.0,
+  "lufs": -18.9,
+  "seam": {
+   "corr": 0.974,
+   "jumpRatio": 1.41
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 991 with Armytrix exhaust",
+   "t0": 43.85,
+   "t1": 45.4,
+   "license": "CARSMANIA, CC BY 3.0"
+  },
+  "notes": "source rpm 5156-5935 flattened to 5600"
+ },
+ {
+  "file": "rs/coast_5800.wav",
+  "car": "rs",
+  "role": "coast",
+  "loop": true,
+  "rpm": 5800,
+  "recordedRpm": 5800,
+  "durationSec": 1.203,
+  "peakDbfs": -8.65,
+  "rmsDbfs": -18.0,
+  "lufs": -18.9,
+  "seam": {
+   "corr": 0.771,
+   "jumpRatio": 2.17
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 991 with Armytrix exhaust",
+   "t0": 79.35,
+   "t1": 80.95,
+   "license": "CARSMANIA, CC BY 3.0"
+  },
+  "notes": "source rpm 5702-5936 flattened to 5800"
+ },
+ {
+  "file": "rs/idle.wav",
+  "car": "rs",
+  "role": "idle",
+  "loop": true,
+  "rpm": 950,
+  "recordedRpm": 950,
+  "durationSec": 2.039,
+  "peakDbfs": -11.44,
+  "rmsDbfs": -18.0,
+  "lufs": -18.9,
+  "seam": {
+   "corr": 0.962,
+   "jumpRatio": 0.11
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 991 with Armytrix exhaust",
+   "t0": 113.8,
+   "t1": 117.0,
+   "license": "CARSMANIA, CC BY 3.0"
+  },
+  "notes": "source rpm 885-1015 flattened to 950; source master is clipped/limited (true peak > 0 dBFS); window accepted, flat tops not audible after processing"
+ },
+ {
+  "file": "rs/pull_1250.wav",
+  "car": "rs",
+  "role": "pull",
+  "loop": true,
+  "rpm": 1250,
+  "recordedRpm": 1250,
+  "durationSec": 1.536,
+  "peakDbfs": -11.36,
+  "rmsDbfs": -18.0,
+  "lufs": -19.6,
+  "seam": {
+   "corr": 0.856,
+   "jumpRatio": 2.65
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 992 with Fi Exhaust",
+   "t0": 9.95,
+   "t1": 12.3,
+   "license": "CARSMANIA, CC BY 3.0"
+  },
+  "notes": "source rpm 1198-1328 flattened to 1250; no-load: 992 GT3 cold-start fast idle (steady 1200-1330 rpm)"
+ },
+ {
+  "file": "rs/pull_1700.wav",
+  "car": "rs",
+  "role": "pull",
+  "loop": true,
+  "rpm": 1700,
+  "recordedRpm": 1700,
+  "durationSec": 1.483,
+  "peakDbfs": -8.97,
+  "rmsDbfs": -18.0,
+  "lufs": -19.6,
+  "seam": {
+   "corr": 0.836,
+   "jumpRatio": 0.91
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 992 with Fi Exhaust",
+   "t0": 18.65,
+   "t1": 20.3,
+   "license": "CARSMANIA, CC BY 3.0"
+  },
+  "notes": "source rpm 1667-1796 flattened to 1700; no-load: 992 GT3 fast idle (steady 1670-1800 rpm)"
+ },
+ {
+  "file": "rs/pull_3850.wav",
+  "car": "rs",
+  "role": "pull",
+  "loop": true,
+  "rpm": 3850,
+  "recordedRpm": 3850,
+  "durationSec": 1.372,
+  "peakDbfs": -8.51,
+  "rmsDbfs": -18.0,
+  "lufs": -18.8,
+  "seam": {
+   "corr": 0.695,
+   "jumpRatio": 2.09
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 991 with Armytrix exhaust",
+   "t0": 29.85,
+   "t1": 31.95,
+   "license": "CARSMANIA, CC BY 3.0"
+  },
+  "notes": "source rpm 3750-3969 flattened to 3850; part-load steady drive"
+ },
+ {
+  "file": "rs/pull_4250.wav",
+  "car": "rs",
+  "role": "pull",
+  "loop": true,
+  "rpm": 4250,
+  "recordedRpm": 4250,
+  "durationSec": 0.596,
+  "peakDbfs": -10.38,
+  "rmsDbfs": -18.0,
+  "lufs": -18.8,
+  "seam": {
+   "corr": 0.903,
+   "jumpRatio": 1.92
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 991 with Armytrix exhaust",
+   "t0": 53.85,
+   "t1": 54.6,
+   "license": "CARSMANIA, CC BY 3.0"
+  },
+  "notes": "source rpm 3906-4841 flattened to 4250"
+ },
+ {
+  "file": "rs/pull_5500.wav",
+  "car": "rs",
+  "role": "pull",
+  "loop": true,
+  "rpm": 5500,
+  "recordedRpm": 5500,
+  "durationSec": 1.941,
+  "peakDbfs": -13.78,
+  "rmsDbfs": -18.0,
+  "lufs": -18.7,
+  "seam": {
+   "corr": 0.95,
+   "jumpRatio": 0.97
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 991 with Armytrix exhaust",
+   "t0": 32.15,
+   "t1": 34.45,
+   "license": "CARSMANIA, CC BY 3.0"
+  },
+  "notes": "source rpm 5395-5521 flattened to 5500; part-load steady drive"
+ },
+ {
+  "file": "rs/pull_6050.wav",
+  "car": "rs",
+  "role": "pull",
+  "loop": true,
+  "rpm": 6050,
+  "recordedRpm": 6050,
+  "durationSec": 0.617,
+  "peakDbfs": -12.29,
+  "rmsDbfs": -18.0,
+  "lufs": -18.7,
+  "seam": {
+   "corr": 0.805,
+   "jumpRatio": 0.8
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 991 with Armytrix exhaust",
+   "t0": 63.55,
+   "t1": 64.45,
+   "license": "CARSMANIA, CC BY 3.0"
+  },
+  "notes": "source rpm 5779-6408 flattened to 6050"
+ },
+ {
+  "file": "rs/pull_6700.wav",
+  "car": "rs",
+  "role": "pull",
+  "loop": true,
+  "rpm": 6700,
+  "recordedRpm": 6700,
+  "durationSec": 0.715,
+  "peakDbfs": -12.88,
+  "rmsDbfs": -18.0,
+  "lufs": -18.6,
+  "seam": {
+   "corr": 0.881,
+   "jumpRatio": 1.92
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 991 with Armytrix exhaust",
+   "t0": 74.25,
+   "t1": 75.05,
+   "license": "CARSMANIA, CC BY 3.0"
+  },
+  "notes": "source rpm 6458-7030 flattened to 6700"
+ },
+ {
+  "file": "rs/start.wav",
+  "car": "rs",
+  "role": "start",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 2.4,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -11.03,
+  "lufs": -11.8,
+  "seam": null,
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 992 with Fi Exhaust",
+   "t0": 7.0,
+   "t1": 9.4,
+   "license": "CARSMANIA, CC BY 3.0"
+  },
+  "notes": "992 GT3 crank + flare (991 clip has no start)"
+ },
+ {
+  "file": "shared/burnout.wav",
+  "car": "shared",
+  "role": "burnout",
+  "loop": true,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 1.684,
+  "peakDbfs": -10.09,
+  "rmsDbfs": -18.0,
+  "lufs": -16.0,
+  "seam": {
+   "corr": 0.269,
+   "jumpRatio": 0.0
+  },
+  "source": {
+   "clip": "15 Tires, wind and gear change/Nissan Maxima burnout 04-25-2009 by audible-edge",
+   "t0": 3.2,
+   "t1": 5.6,
+   "license": "audible-edge, CC0"
+  },
+  "notes": "Nissan Maxima burnout (screech + engine)"
+ },
+ {
+  "file": "shared/road_int.wav",
+  "car": "shared",
+  "role": "road_int",
+  "loop": true,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 4.398,
+  "peakDbfs": -8.73,
+  "rmsDbfs": -20.0,
+  "lufs": -23.9,
+  "seam": {
+   "corr": 0.606,
+   "jumpRatio": 0.02
+  },
+  "source": {
+   "clip": "10 Corvette and ZR1X stand-ins/auto performance corvette int top open accelerate quickly to fast speed drive wi",
+   "t0": 28.0,
+   "t1": 40.0,
+   "license": "kyles, CC0"
+  },
+  "notes": "Corvette interior (top open) at speed: road + drivetrain rumble"
+ },
+ {
+  "file": "shared/shift_clunk_1.wav",
+  "car": "shared",
+  "role": "shift_clunk",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.125,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -19.79,
+  "lufs": null,
+  "seam": null,
+  "source": {
+   "clip": "10 Corvette and ZR1X stand-ins/auto performance corvette ext top open shift into gear start idle rev from engin",
+   "t0": 0.205,
+   "t1": 0.33,
+   "license": "kyles, CC0"
+  },
+  "notes": "mechanical shifter click recorded before engine start"
+ },
+ {
+  "file": "shared/shift_clunk_2.wav",
+  "car": "shared",
+  "role": "shift_clunk",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.115,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -20.63,
+  "lufs": null,
+  "seam": null,
+  "source": {
+   "clip": "10 Corvette and ZR1X stand-ins/auto performance corvette ext top open shift into gear start idle rev from engin",
+   "t0": 0.355,
+   "t1": 0.47,
+   "license": "kyles, CC0"
+  },
+  "notes": "mechanical shifter click recorded before engine start"
+ },
+ {
+  "file": "shared/shift_clunk_3.wav",
+  "car": "shared",
+  "role": "shift_clunk",
+  "loop": false,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.12,
+  "peakDbfs": -3.0,
+  "rmsDbfs": -18.71,
+  "lufs": null,
+  "seam": null,
+  "source": {
+   "clip": "10 Corvette and ZR1X stand-ins/auto performance corvette ext top open shift into gear start idle rev from engin",
+   "t0": 0.86,
+   "t1": 0.98,
+   "license": "kyles, CC0"
+  },
+  "notes": "mechanical shifter click recorded before engine start (quiet, gain raised)"
+ },
+ {
+  "file": "shared/tyre_scrub.wav",
+  "car": "shared",
+  "role": "tyre_scrub",
+  "loop": true,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 0.727,
+  "peakDbfs": -7.57,
+  "rmsDbfs": -18.0,
+  "lufs": -16.8,
+  "seam": {
+   "corr": 0.402,
+   "jumpRatio": 0.02
+  },
+  "source": {
+   "clip": "15 Tires, wind and gear change/Nissan Maxima handbrake turn 04-25-2009 by audible-edge",
+   "t0": 6.15,
+   "t1": 7.3,
+   "license": "audible-edge, CC0"
+  },
+  "notes": "handbrake-turn slide; short genuine section"
+ },
+ {
+  "file": "shared/tyre_squeal_1.wav",
+  "car": "shared",
+  "role": "tyre_squeal",
+  "loop": true,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 2.835,
+  "peakDbfs": -3.9,
+  "rmsDbfs": -18.0,
+  "lufs": -18.3,
+  "seam": {
+   "corr": 0.271,
+   "jumpRatio": 0.0
+  },
+  "source": {
+   "clip": "15 Tires, wind and gear change/tire-squeal by JeffPearson",
+   "t0": 17.2,
+   "t1": 21.6,
+   "license": "JeffPearson, CC0"
+  },
+  "notes": ""
+ },
+ {
+  "file": "shared/tyre_squeal_2.wav",
+  "car": "shared",
+  "role": "tyre_squeal",
+  "loop": true,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 2.264,
+  "peakDbfs": -5.98,
+  "rmsDbfs": -18.0,
+  "lufs": -18.0,
+  "seam": {
+   "corr": 0.14,
+   "jumpRatio": 0.0
+  },
+  "source": {
+   "clip": "15 Tires, wind and gear change/tire-squeal by JeffPearson",
+   "t0": 21.8,
+   "t1": 25.35,
+   "license": "JeffPearson, CC0"
+  },
+  "notes": "same recording as tyre_squeal_1, later section (slightly lower pitch ~950 Hz)"
+ },
+ {
+  "file": "shared/wind_ext.wav",
+  "car": "shared",
+  "role": "wind_ext",
+  "loop": true,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 5.102,
+  "peakDbfs": -7.74,
+  "rmsDbfs": -20.0,
+  "lufs": -20.8,
+  "seam": {
+   "corr": 0.263,
+   "jumpRatio": 0.02
+  },
+  "source": {
+   "clip": "15 Tires, wind and gear change/windy_driving by joedeshon",
+   "t0": 68.0,
+   "t1": 80.0,
+   "license": "joedeshon, CC BY 4.0"
+  },
+  "notes": ""
+ },
+ {
+  "file": "shared/wind_int.wav",
+  "car": "shared",
+  "role": "wind_int",
+  "loop": true,
+  "rpm": null,
+  "recordedRpm": null,
+  "durationSec": 5.994,
+  "peakDbfs": -4.95,
+  "rmsDbfs": -20.0,
+  "lufs": -19.7,
+  "seam": {
+   "corr": 0.155,
+   "jumpRatio": 0.0
+  },
+  "source": {
+   "clip": "15 Tires, wind and gear change/Wind-inside car-091007 by ra_gun",
+   "t0": 7.0,
+   "t1": 21.0,
+   "license": "ra_gun, CC0"
+  },
+  "notes": ""
+ }
+]
