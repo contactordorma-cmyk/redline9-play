@@ -2,10 +2,11 @@
 // player's figure, customization, performance upgrades, store and wardrobe.
 import * as T from './lib/three.module.min.js'
 import {GLTFLoader} from './lib/GLTFLoader.js'
-import {playerModel} from './cars.js?v=8'
+import {MeshoptDecoder} from './lib/meshopt_decoder.module.js'
+import {playerModel} from './cars.js?v=10'
 import {specs,benchmark,meters} from './power.js?v=9'
 import {profile,save,spend,commit,custom,upgrades,tuned,UPGRADES,FINISHES,WRAPS,WATCHES,WEAR,CHARACTERS,equipped,watch,character,ACTIONS,binding} from './profile.js?v=9'
-import {applyCustom} from './custom.js?v=9'
+import {applyCustom} from './custom.js?v=10'
 import {buildFigure,animateFigure} from './figure.js?v=8'
 import {drawWatch} from './watches.js?v=8'
 const $=id=>document.getElementById(id)
@@ -83,7 +84,7 @@ export class Showroom{
  }
  async loadCar(id){
   if(!this.cars.has(id)){
-   const gltf=await new GLTFLoader().loadAsync(specs[id].glb+'.glb?v=8')
+   const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(specs[id].glb+'.glb?v=10')
    const car=playerModel(gltf.scene,id);this.cars.set(id,car)
   }
   if(this.car)this.scene.remove(this.car.root)

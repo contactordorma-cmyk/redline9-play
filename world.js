@@ -1,17 +1,19 @@
-import {island} from './district.js?v=7'
+import {island} from './district.js?v=10'
 import {pose} from './island.js?v=7'
 import * as T from './lib/three.module.min.js'
 import {GLTFLoader} from './lib/GLTFLoader.js'
+import {MeshoptDecoder} from './lib/meshopt_decoder.module.js'
 import {makeMaterials,chunk,CHUNK} from './scenery.js?v=7'
 import {landscape} from './environment.js?v=7'
 import {fleet} from './fleet-spec.js?v=7'
-import {playerModel,trafficModel} from './cars.js?v=8'
+import {playerModel,trafficModel} from './cars.js?v=10'
 import {specs} from './power.js?v=9'
 import {clamp,frame,point,mix,approach,HALF} from './drive.js?v=9'
-import {look} from './paint.js?v=1'
-import {Post} from './post.js?v=1'
-import {presets} from './graphics-presets.js?v=1'
-import {upgradeRoad} from './asphalt.js?v=1'
+import {look} from './paint.js?v=2'
+import {Post} from './post.js?v=2'
+import {presets} from './graphics-presets.js?v=2'
+import {upgradeRoad} from './asphalt.js?v=2'
+import {Atmos} from './atmos.js?v=1'
 const rad=Math.PI/180
 export class World{
  constructor(canvas,onload,id=0){this.id=id;
@@ -43,13 +45,13 @@ export class World{
  this.scene.add(this.hemi);this.scene.fog=new T.FogExp2(0xd8e2e9,.0042)
  this.scene.background=new T.Color(0xc5ddf2)
  this.loaded=this.load(onload)
- this.chunks=new Map();this.ai=[];this.xcam=0;this.frames=0;this.slow=0
+ this.chunks=new Map();this.ai=[];this.xcam=0;this.frames=0;this.slow=0;this.tc=new T.Color()
  }
  async load(progress){
- const t=new T.TextureLoader(),loader=new GLTFLoader()
+ const t=new T.TextureLoader(),loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
  let count=0
  const tex=async url=>{const pic=await t.loadAsync(url);pic.colorSpace=T.SRGBColorSpace;progress(++count);return pic}
- const [rs,env,rock,alpine,coast]=await Promise.all([loader.loadAsync(specs[this.id].glb+'.glb?v=8').then(x=>{progress(++count);return x.scene}),landscape(),...['rock_face_03.jpg','alpine.jpg','coast.jpg'].map(tex)])
+ const [rs,env,rock,alpine,coast]=await Promise.all([loader.loadAsync(specs[this.id].glb+'.glb?v=10').then(x=>{progress(++count);return x.scene}),landscape(),...['rock_face_03.jpg','alpine.jpg','coast.jpg'].map(tex)])
  const asTexture=canvas=>{const m=new T.CanvasTexture(canvas);m.colorSpace=T.SRGBColorSpace;m.anisotropy=4;return m}
  this.mats=makeMaterials({road:asTexture(env.asphalt),rock,earth:asTexture(env.grass),foliage:[env.trees[0],env.trees[3],null,env.trees[4],env.brushes[0],env.trees[5]].map(e=>e?asTexture(e):null)})
  if(!this.lowPower)upgradeRoad(this.mats.road,env.asphalt)
@@ -99,12 +101,13 @@ export class World{
  this.proxy.frustumCulled=false;this.scene.add(this.proxy)
  this.tr=new T.Object3D();this.col=new T.Color()
  for(let i=0;i<96;i++){const v=models[i%models.length].clone();v.userData.type=i%models.length;this.ai.push(v);this.scene.add(v)}
+ this.atmos=new Atmos(this)
  this.resize()
  }
  async select(id){
  if(id===this.id)return
  if(!this.cache.has(id)){
- const gltf=await new GLTFLoader().loadAsync(specs[id].glb+'.glb?v=8')
+ const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(specs[id].glb+'.glb?v=10')
  this.cache.set(id,playerModel(gltf.scene,id))
  }
  this.scene.remove(this.player.root);this.id=id;this.player=this.cache.get(id);this.scene.add(this.player.root)
@@ -125,7 +128,7 @@ export class World{
  if(!this.chunks.has(i)){const g=chunk(i,this.mats);this.chunks.set(i,g);this.scene.add(g)}
  }
  }
- light(d,p){
+ light(d,p,dt){
  const idx=+d.city
  if(this.idx!==idx){
  this.idx=idx
@@ -133,18 +136,22 @@ export class World{
  this.sky.rotation.y=(d.city?49:5)*rad
  if(!this.lowPower)this.scene.environment=this.probes[idx]
  this.scene.environmentRotation.y=this.sky.rotation.y
- this.scene.environmentIntensity=d.city?1.08:.96;this.scene.backgroundIntensity=d.city?1.13:1.24
- this.scene.fog.color.setHex(d.city?0xffdec4:0xc9d8e5)
- this.sun.color.setHex(d.city?0xffcd9b:0xffedcf);this.sun.intensity=d.city?2.8:2.3
- this.hemi.intensity=this.lowPower?2.55:d.city?1.1:1.4
  }
+ // Route lighting x time of day x weather (atmos.js). Photo mode may override it afterwards.
+ const A=this.atmos.mood(d,dt),c=this.tc
+ this.scene.backgroundIntensity=(d.city?1.13:1.24)*A.bg
+ this.sky.material.color.setRGB(...A.tint)
+ this.scene.fog.color.setHex(d.city?0xffdec4:0xc9d8e5).multiply(c.setRGB(...A.fogMul));this.scene.fog.density=.0042*A.fog
+ this.sun.color.setHex(d.city?0xffcd9b:0xffedcf).multiply(c.setRGB(...A.sunTint))
+ this.hemi.color.setHex(0xe5efff).multiply(c.setRGB(...A.hemiTint));this.hemi.groundColor.setHex(0xcbb298).multiply(c.setRGB(...A.ground))
+ if(!this.lowPower&&!this.postRender)this.renderer.toneMappingExposure=(presets[this.q]?.exposure??1)*A.exposure
  // Closely spaced ceiling lights move across the paint as the car passes through.
  const shelter=d.tunnel?1:0
  this.enclosure=(this.enclosure??0)*.66+shelter*.34
  const k=this.enclosure
- this.scene.environmentIntensity=(d.city?1.08:.96)*(1-.73*k)
- this.sun.intensity=(d.city?2.8:2.3)*(1-.89*k)
- this.hemi.intensity=(this.lowPower?2.55:d.city?1.1:1.4)*(1-.19*k)
+ this.scene.environmentIntensity=(d.city?1.08:.96)*A.env*(1-.73*k)
+ this.sun.intensity=(d.city?2.8:2.3)*A.sun*(1-.89*k)
+ this.hemi.intensity=(this.lowPower?2.55*Math.max(A.hemi,.2):(d.city?1.1:1.4)*A.hemi)*(1-.19*k)
  if(!this.portal){
   this.portal=new T.PointLight(0xffedd8,0,11,2)
   this.scene.add(this.portal)
@@ -153,16 +160,18 @@ export class World{
  this.portal.position.set(p.x-p.sin*offset,p.y+5.89,p.z+p.cos*offset)
  this.portal.intensity=53*k*(1-.05*offset*offset)
  const x=p.x+p.sin*19,y=p.y,z=p.z-p.cos*19
- this.sun.target.position.set(x,y,z);this.sun.position.set(x-63,y+(d.city?43:69),z-43)
+ this.sun.target.position.set(x,y,z);this.sun.position.set(x-63,y+(d.city?43:69)*A.elev,z-43)
  }
  draw(d,dt,lookBack){
  const q=d.settings.quality??1
  if(q!==this.q){
   const pr=presets[q]??presets[1]
+  const big=!this.lowPower&&pr.budget
+  this.maxDpr=Math.min(devicePixelRatio,big?2:1.7,Math.sqrt((big||2600000)/(innerWidth*innerHeight)))
   this.q=q;this.dpr=Math.min(this.maxDpr,pr.dpr)
   this.renderer.shadowMap.enabled=!this.lowPower&&q>0
   const map=this.sun.shadow
-  map.mapSize.setScalar(this.lowPower?[512,1024,1536,2048][q]:pr.shadow);if(map.map){map.map.dispose();map.map=null}
+  map.mapSize.setScalar(this.lowPower?[512,1024,1536,2048,2048][q]:pr.shadow);if(map.map){map.map.dispose();map.map=null}
   this.post?.dispose();this.post=null
   this.resize()
   if(!this.lowPower){
@@ -174,7 +183,7 @@ export class World{
  if(this.district)this.district.visible=d.roam
  if(!d.roam)this.road(d.s)
  const p=d.roam?pose(d.x,d.n,d.heading):frame(d.s),v=d.speed/82,t=d.time,cam=this.camera,aspect=cam.aspect
- this.light(d,p)
+ this.light(d,p,dt)
  const car=this.player.root
  car.position.set(...point(p,d.offset,d.roam?.057:.022))
  car.rotation.set(p.slope,p.yaw-Math.atan(d.lateral/Math.max(23,d.speed*.8))*.89-(d.roam?0:d.driftAngle||0),0,"YXZ")
@@ -183,15 +192,16 @@ export class World{
  for(let [i,g] of this.chunks)g.visible=!d.roam&&(mode===3?(i<=this.lastK+1):(i>=this.lastK-1))
  car.visible=mode===0
  let lod=0
+ const night=this.atmos.k.night>.45
  for(let i=0;i<this.ai.length;i++){
  const ai=d.traffic[i];let obj=this.ai[i];obj.visible=false
  if(!ai)continue
  const z=d.roam?Math.hypot(ai.x-d.x,ai.n-d.n):ai.s-d.s
- if(Math.abs(z)>[185,260,335,390][q])continue
+ if(Math.abs(z)>[185,260,335,390,450][q])continue
  if(!d.roam&&!d.total&&(mode===3?z>6:z< -12))continue
  const f=d.roam?pose(ai.x,ai.n,ai.heading):frame(ai.s),pos=point(f,d.roam?0:ai.x,d.roam?.059:.018)
  const yaw=f.yaw-Math.atan2(ai.vx,Math.max(ai.v,2))
- if(Math.abs(z)>[65,95,140,175][q]){
+ if(Math.abs(z)>[65,95,140,175,210][q]){
   const tr=this.tr,a=fleet[ai.type];tr.rotation.set(f.slope,yaw,0,'YXZ')
   tr.position.set(...pos);tr.position.y+=a[5]/2;tr.scale.set(a[2],a[5],a[3]);tr.updateMatrix()
   this.proxy.setMatrixAt(lod,tr.matrix);this.proxy.setColorAt(lod++,this.col.setHex(a[1]))
@@ -215,7 +225,7 @@ export class World{
   piece.rotation.x=-ai.spin
  }
  for(const side of [-1,1]){
-  obj.getObjectByName('brake'+side).visible=ai.brake>0
+  obj.getObjectByName('brake'+side).visible=ai.brake>0||night
   obj.getObjectByName('signal'+side).visible=ai.signal===side&&t%0.72<.39
  }
  }
@@ -288,6 +298,15 @@ export class World{
  if(this.photoHook)fov=this.photoHook(cam,fov,d)
  this.sky.position.copy(cam.position);cam.fov=fov;cam.updateProjectionMatrix()
  cam.updateMatrixWorld(true)
+ this.atmos.update(d,dt,cam,q,this.enclosure||0)
+ // The interior views hide the car root, which would also switch off its headlamp; a scene-level twin takes over.
+ const sp=this.player.spot
+ if(sp){
+  if(!this.beam){this.beam=new T.SpotLight();this.beam.target=new T.Object3D();this.scene.add(this.beam,this.beam.target)}
+  const b=this.beam;b.intensity=car.visible?0:sp.intensity
+  if(b.intensity>0){b.color.copy(sp.color);b.distance=sp.distance;b.angle=sp.angle;b.penumbra=sp.penumbra;b.decay=sp.decay
+   car.updateMatrixWorld(true);sp.getWorldPosition(b.position);sp.target.getWorldPosition(b.target.position)}
+ }
  this.renderer.setRenderTarget(null)
  this.renderer.setViewport(0,0,this.canvas.width,this.canvas.height)
  if(this.postRender)this.postRender(this.renderer,this.scene,cam,d)

@@ -204,7 +204,19 @@ export function upgrade(api,spec,wheels,rotors){
   if(swap.has(m))return swap.get(m)
   const p=new T.MeshPhysicalMaterial({name:m.name,color:m.color?.clone(),map:m.map,metalness:m.metalness,roughness:m.roughness,
    emissive:m.emissive?.clone(),emissiveIntensity:m.emissiveIntensity,emissiveMap:m.emissiveMap,normalMap:m.normalMap,
-   side:m.side,transparent:m.transparent,opacity:m.opacity,envMapIntensity:m.envMapIntensity??1,...extra})
+   side:m.side,transparent:m.transparent,opacity:m.opacity,envMapIntensity:m.envMapIntensity??1})
+  // Keep everything else an authored (glTF) material brings: its other texture maps and,
+  // for KHR_materials_* sources, the physical layers. The upgrade's own values go on top.
+  for(const k of ['roughnessMap','metalnessMap','aoMap','alphaMap'])if(m[k])p[k]=m[k]
+  if(m.aoMap)p.aoMapIntensity=m.aoMapIntensity
+  if(m.normalMap&&m.normalScale)p.normalScale.copy(m.normalScale)
+  if(m.alphaTest)p.alphaTest=m.alphaTest
+  if(m.isMeshPhysicalMaterial){
+   for(const k of ['clearcoat','clearcoatRoughness','ior','specularIntensity','sheen','sheenRoughness','transmission','thickness'])p[k]=m[k]
+   p.specularColor.copy(m.specularColor);p.sheenColor.copy(m.sheenColor)
+   for(const k of ['clearcoatMap','clearcoatNormalMap','clearcoatRoughnessMap','specularIntensityMap','specularColorMap','transmissionMap'])if(m[k])p[k]=m[k]
+  }
+  p.setValues(extra||{})
   swap.set(m,p);return p
  }
  root.updateWorldMatrix(true,true)
@@ -214,7 +226,8 @@ export function upgrade(api,spec,wheels,rotors){
   if(!o.isMesh||Array.isArray(o.material)||o.name==='contact')return
   const m=o.material,name=m.name||'',wheel=isWheelChild(o,wheels)
   const tris=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3
-  if(o.geometry.attributes.normal&&tris>=8&&!o.isSprite)o.geometry=creased(o.geometry,wheel?30:38)
+  // Authored models (api.hq) keep their own normals; the procedural ones are re-smoothed.
+  if((!api.hq||look.recrease)&&o.geometry.attributes.normal&&tris>=8&&!o.isSprite)o.geometry=creased(o.geometry,wheel?30:(api.hq?32:38))
   // wheel-space data for brushed metal and rotor patterns
   if(wheel){
    const toWheel=q.copy(wheel.matrixWorld).invert().multiply(o.matrixWorld)
@@ -240,6 +253,14 @@ export function upgrade(api,spec,wheels,rotors){
    if(!next.userData.flake)flakeHook(next,1050,.2)
   }else if(/carbon/i.test(name)){
    next=phys(m,{clearcoat:.95,clearcoatRoughness:.05,envMapIntensity:1})
+  }else if(api.hq&&/glazing/i.test(name)){
+   // Windows of an authored model: keep its transparency (and the cabin behind it), tint it.
+   const see=m.transparent&&m.opacity<.95
+   next=phys(m,{color:see?(m.color?.clone()||new T.Color()).lerp(new T.Color(0x0b1219),.6):new T.Color(0x0b1219),metalness:0,roughness:.02,ior:1.52,
+    specularIntensity:1,envMapIntensity:1.45,clearcoat:0,transparent:see,opacity:see?Math.max(.42,m.opacity):1,depthWrite:!see})
+  }else if(api.hq&&/glass|lens|cover/i.test(name)){
+   // lamp lenses: clear, glossy, still see-through
+   next=phys(m,{metalness:0,roughness:.03,ior:1.5,specularIntensity:1,envMapIntensity:1.2})
   }else if(/glazing|glass/i.test(name)&&!/lamp|light/i.test(name)){
    next=phys(m,{color:new T.Color(0x0b1219),metalness:0,roughness:.025,ior:1.52,specularIntensity:1,envMapIntensity:1.45,clearcoat:0})
   }else if(/rubber|tire|tyre/i.test(name)){

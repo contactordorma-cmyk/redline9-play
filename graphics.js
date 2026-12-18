@@ -1,5 +1,5 @@
-import {RoadView} from './roadview.js?v=7'
-import {World} from './world.js?v=8'
+import {RoadView} from './roadview.js?v=10'
+import {World} from './world.js?v=10'
 
 // Test only the world canvas. A working speedometer or dashboard must never
 // count as a successful frame. The lower part of the image should contain road.

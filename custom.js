@@ -3,7 +3,7 @@
 // rim and caliper colour, window tint, ride height, underglow and two aero parts.
 import * as T from './lib/three.module.min.js'
 import {specs} from './power.js?v=9'
-import {addHook} from './paint.js?v=1'
+import {addHook} from './paint.js?v=2'
 
 const FIN={
  gloss:{metalness:.05,roughness:.12,clearcoat:1,cr:.03,env:1.2},

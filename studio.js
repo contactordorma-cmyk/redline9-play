@@ -1,6 +1,7 @@
 import * as T from './lib/three.module.min.js'
 import {GLTFLoader} from './lib/GLTFLoader.js'
-import {playerModel} from './cars.js?v=8'
+import {MeshoptDecoder} from './lib/meshopt_decoder.module.js'
+import {playerModel} from './cars.js?v=10'
 import {specs} from './power.js?v=9'
 export class Studio{
  constructor(el){
@@ -26,7 +27,7 @@ export class Studio{
  }
  async select(id){
   if(!this.assets.has(id)){
-   const model=await new GLTFLoader().loadAsync(specs[id].glb+'.glb?v=8')
+   const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(specs[id].glb+'.glb?v=10')
    const car=playerModel(model.scene,id)
    car.update({time:0,steer:0,spin:0,roll:0,pitch:0,heave:0,flash:0,burst:0,braking:false})
    this.assets.set(id,car)

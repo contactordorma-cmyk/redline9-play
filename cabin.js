@@ -1,4 +1,4 @@
-import {nav} from './district.js?v=7'
+import {nav} from './district.js?v=10'
 import {frame,X,clamp} from './drive.js?v=9'
 import {specs} from './power.js?v=9'
 import {character,equipped,watch} from './profile.js?v=9'
@@ -161,7 +161,13 @@ function wheel(c,a,d){
  }
  c.restore()
 }
+// At night and in heavy rain the cabin is lit by its instruments, not the sky (d.cabinDim comes from atmos.js).
 export function cockpit(c,w,h,d,speed,mirror){
+ cabin(c,w,h,d,speed,mirror)
+ const dim=d.cabinDim||0
+ if(dim>.02){c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-atop';c.fillStyle='rgba(5,8,16,'+(dim*.64).toFixed(3)+')';c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore()}
+}
+function cabin(c,w,h,d,speed,mirror){
  c.clearRect(0,0,w,h);if(!dash.naturalWidth)return
  const narrow=w/h<1.27
  const k=narrow?Math.min(h/910,w/991):Math.min(w/1460,h/785)

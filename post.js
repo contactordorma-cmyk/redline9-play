@@ -58,17 +58,27 @@ class CameraBlur extends Pass{
  }
 }
 
-// Finishing: vignette and a very small lateral chromatic aberration confined to the outer frame.
+// Finishing: vignette, a very small lateral chromatic aberration confined to the outer frame, and (Ultra /
+// Cinematic) a filmic grade (gentle S-curve, warm highlights, cool shadows) plus fine luminance grain.
 const Finish={
- uniforms:{tDiffuse:{value:null},uVignette:{value:.22},uCA:{value:.0022}},
+ uniforms:{tDiffuse:{value:null},uVignette:{value:.22},uCA:{value:.0022},uGrade:{value:0},uGrain:{value:0},uSeed:{value:0}},
  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`uniform sampler2D tDiffuse;uniform float uVignette,uCA;varying vec2 vUv;
+ fragmentShader:`uniform sampler2D tDiffuse;uniform float uVignette,uCA,uGrade,uGrain,uSeed;varying vec2 vUv;
+ float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
  void main(){
   vec2 d=vUv-.5;float r=length(d);
   float edge=smoothstep(.36,.72,r);
   vec2 off=d*uCA*edge;
   vec3 c=vec3(texture2D(tDiffuse,vUv+off).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-off).b);
   c*=1.-uVignette*smoothstep(.25,.85,r*r*1.6);
+  if(uGrade>0.){
+   float l=dot(c,vec3(.2126,.7152,.0722));
+   vec3 g=c+(c-.5)*.09-(c-.5)*(c-.5)*(c-.5)*.36;                     // soft S-curve around mid grey
+   g+=mix(vec3(-.012,.004,.02),vec3(.022,.008,-.018),smoothstep(.15,.75,l));   // cool shadows, warm highlights
+   g=mix(vec3(dot(g,vec3(.2126,.7152,.0722))),g,1.05);
+   c=mix(c,clamp(g,0.,1.),uGrade);
+  }
+  if(uGrain>0.){float n=h12(gl_FragCoord.xy+uSeed*37.)-.5;float l=dot(c,vec3(.33));c+=n*uGrain*(.35+.65*(1.-l))*(.2+l);}
   gl_FragColor=vec4(c,1.);
  }`}
 // Guard before anything that spreads light across pixels (blur, bloom): a single NaN/Inf from any
@@ -121,6 +131,8 @@ export class Post{
   this.finish=new ShaderStage(Finish)
   this.finish.material.uniforms.uVignette.value=preset.vignette??.22
   this.finish.material.uniforms.uCA.value=preset.chromatic??.0022
+  this.finish.material.uniforms.uGrade.value=preset.grade??0
+  this.finish.material.uniforms.uGrain.value=preset.grain??0
   c.addPass(this.finish)
   this.prevVP=new T.Matrix4();this.hasPrev=false
  }
@@ -157,6 +169,7 @@ export class Post{
     this.blur.mask=this.blank
    }
   }
+  if(this.preset.grain)this.finish.material.uniforms.uSeed.value=(this.finish.material.uniforms.uSeed.value+1)%97
   this.composer.render(dt)
   this.prevVP.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);this.hasPrev=true
  }

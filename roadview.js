@@ -1,5 +1,5 @@
 import {specs} from './power.js?v=9'
-import {freeRender} from './district.js?v=7'
+import {freeRender} from './district.js?v=10'
 import {covered,X,Y,frame,clamp,approach,isCity} from './drive.js?v=9'
 import {painted,palm,facade,rng,sign} from './scenery.js?v=7'
 import {landscape} from './environment.js?v=7'
@@ -73,11 +73,11 @@ export class RoadView{
  }
  async select(id){
  const key=specs[id].img
- if(!this.sets[id])this.sets[id]=await Promise.all(Array.from({length:15},(_,i)=>image(key+'/'+i+'.webp')))
+ if(!this.sets[id])this.sets[id]=await Promise.all(Array.from({length:15},(_,i)=>image(key+'/'+i+'.webp?v=10')))
  this.angles=this.sets[id];this.id=id
- this.turntables[id]??=Array.from({length:24},(_,i)=>{const a=new Image();a.src=key+'/a'+i+'.webp';return a})
+ this.turntables[id]??=Array.from({length:24},(_,i)=>{const a=new Image();a.src=key+'/a'+i+'.webp?v=10';return a})
  }
- resize(){const ratio=Math.min(1.55,devicePixelRatio,Math.sqrt([580000,1050000,1760000,2470000][this.q??1]/(innerWidth*innerHeight)));this.w=this.el.width=Math.round(innerWidth*ratio*this.quality);this.h=this.el.height=Math.round(innerHeight*ratio*this.quality)}
+ resize(){const ratio=Math.min(1.55,devicePixelRatio,Math.sqrt([580000,1050000,1760000,2470000,2470000][this.q??1]/(innerWidth*innerHeight)));this.w=this.el.width=Math.round(innerWidth*ratio*this.quality);this.h=this.el.height=Math.round(innerHeight*ratio*this.quality)}
  rearPreview(d){
  if(!this.reflection){
  const el=document.createElement('canvas')

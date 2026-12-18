@@ -1,6 +1,6 @@
 import {specs} from './power.js?v=9'
 const $=id=>document.getElementById(id),make=()=>[0,0,0,0,1,0,0]
-export const defaults={density:1,automatic:false,quality:1,metric:false,counter:false,car:0}
+export const defaults={density:1,automatic:false,quality:1,metric:false,counter:false,car:0,tod:0,weather:0}
 export function read(key,def){
  try{return JSON.parse(localStorage.getItem('redline6-'+key))??def}catch{return def}
 }
@@ -48,7 +48,7 @@ export function garage(s,stop){
   toggle.disabled=true;toggle.textContent='Loading…'
   const selected=s.car
   try{
-   const {Studio}=await import('./studio.js?v=7')
+   const {Studio}=await import('./studio.js?v=10')
    studio??=new Studio(stage)
    await studio.select(selected)
    if(s.car!==selected){flat();return}
@@ -59,7 +59,7 @@ export function garage(s,stop){
  }
  function show(){
   let index=(Math.round(angle)%24+24)%24
-  const url=specs[s.car].key+'/a'+index+'.webp'
+  const url=specs[s.car].key+'/a'+index+'.webp?v=10'
   stage.setAttribute('aria-valuenow',index*15)
   if(live&&!frame)frame=requestAnimationFrame(()=>{frame=0;if(live)studio.draw(angle)})
   if(hero.getAttribute('src')!==url)hero.src=$('reflection').src=url
@@ -82,13 +82,13 @@ export function garage(s,stop){
    const list=pics[i]=[]
    function load(j){
     if(j>=24)return
-    const el=new Image();list.push(el);el.fetchPriority='low';el.onload=el.onerror=()=>load(j+1);el.src=p.key+'/a'+j+'.webp'
+    const el=new Image();list.push(el);el.fetchPriority='low';el.onload=el.onerror=()=>load(j+1);el.src=p.key+'/a'+j+'.webp?v=10'
    }
    load(0)
   }
  }
  for(let [i,p] of specs.entries()){
-  const btn=document.createElement('button');btn.innerHTML='<img src="'+p.key+'/a4.webp" alt=""><span>'+(p.short||p.label)+'</span>'
+  const btn=document.createElement('button');btn.innerHTML='<img src="'+p.key+'/a4.webp?v=10" alt=""><span>'+(p.short||p.label)+'</span>'
   btn.title=p.badge+' '+p.label;btn.setAttribute('aria-label',p.label);btn.onclick=()=>pick(i);$('choose').appendChild(btn)
  }
  const effects=$('vapour').getContext('2d')

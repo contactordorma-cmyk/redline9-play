@@ -5,7 +5,9 @@
 // and a shader layer that works in road coordinates (u across, v·8 = metres along the route):
 //  • large-scale wear and patch variation so the 8 m texture repeat never reads as a tile,
 //  • procedural skid / launch marks (pairs of tyre streaks, a few per kilometre, some curving),
-//  • darker, glossier damp edges along both gutters.
+//  • darker, glossier damp edges along both gutters,
+//  • rain (mat.userData.wet.value 0..1, driven by atmos.js): darker soaked binder, near-mirror standing
+//    water in the wheel ruts, gutters and low patches, flattened relief under the water film.
 import * as T from './lib/three.module.min.js'
 
 const ROAD_W=13.7,REPEAT_M=8   // the road strip spans ±6.85 m and its texture repeats every 8 m (scenery.js)
@@ -74,19 +76,31 @@ export function upgradeRoad(mat,canvas){
  const m=maps(canvas)
  mat.normalMap=m.normal;mat.normalScale=new T.Vector2(.55,.55)
  mat.roughnessMap=m.rough;mat.roughness=1
+ const wet=mat.userData.wet={value:0}
  mat.onBeforeCompile=sh=>{
+  sh.uniforms.rlWet=wet
   sh.fragmentShader=sh.fragmentShader
-   .replace('#include <common>','#include <common>\n'+NOISE)
+   .replace('#include <common>','#include <common>\nuniform float rlWet;\n'+NOISE)
    .replace('#include <map_fragment>',`#include <map_fragment>
  float rlX=(vMapUv.x-.5)*${ROAD_W.toFixed(2)},rlS=vMapUv.y*${REPEAT_M.toFixed(1)};
  float rlBig=rlfbm(vec2(rlX*.16,rlS*.035));
  float rlPatch=smoothstep(.62,.7,rlv(vec2(rlX*.09+11.,rlS*.012)));      // resurfaced patches: darker, smoother binder
  float rlSk=rlSkid(rlX,rlS);
  float rlEdge=smoothstep(5.6,6.7,abs(rlX));   // gutters
- diffuseColor.rgb*=(.9+.2*rlBig)*(1.-.22*rlPatch)*(1.-.42*rlSk)*(1.-.18*rlEdge);`)
+ diffuseColor.rgb*=(.9+.2*rlBig)*(1.-.22*rlPatch)*(1.-.42*rlSk)*(1.-.18*rlEdge);
+ float rlRut=0.;for(int i=0;i<4;i++){float c=(float(i)-1.5)*3.4;rlRut=max(rlRut,exp(-pow((abs(rlX-c)-.8)/.28,2.)));}
+ float rlPud=rlWet*clamp(smoothstep(.5,.66,rlfbm(vec2(rlX*.42,rlS*.07))+.22*rlRut+.3*rlEdge+.12*rlPatch)+.35*rlEdge,0.,1.);
+ diffuseColor.rgb*=mix(1.,.56,rlWet)*(1.-.25*rlPud);`)
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
- roughnessFactor=clamp(roughnessFactor+(rlBig-.5)*.14-.12*rlPatch-.22*rlSk-.1*rlEdge,.12,1.);`)
+ roughnessFactor=clamp(roughnessFactor+(rlBig-.5)*.14-.12*rlPatch-.22*rlSk-.1*rlEdge,.12,1.);
+ roughnessFactor=mix(roughnessFactor,mix(.3,.045,rlPud),rlWet);`)
+   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ normal=normalize(mix(normal,nonPerturbedNormal,rlPud*.9));
+ #ifdef USE_FOG
+ // standing water mirrors the bright horizon at grazing angles (the probe's horizon is mostly trees and rock)
+ totalEmissiveRadiance+=fogColor*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.)*(rlPud*.6+rlWet*.12);
+ #endif`)
  }
- mat.customProgramCacheKey=()=>'rl-asphalt-1'
+ mat.customProgramCacheKey=()=>'rl-asphalt-2'
  mat.needsUpdate=true
 }

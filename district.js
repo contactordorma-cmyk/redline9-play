@@ -122,7 +122,7 @@ export function freeRender(view,d,reverse,shadow){
  c.fillStyle='#8295a2';c.fillRect(0,0,w,h)
  for(let x=sx-sw;x<w;x+=sw)c.drawImage(sky,x,Y-sw*.25,sw,sw*.5)
  if(!ground)ground=makeGround(view)
- const ratio=min(1,Math.sqrt((view.mini?30000:[105000,195000,380000,700000][d.settings.quality])/(w*h)))
+ const ratio=min(1,Math.sqrt((view.mini?30000:[105000,195000,380000,700000,700000][d.settings.quality])/(w*h)))
  const W=max(2,w*ratio|0),H=max(2,(h-Y)*ratio|0)
  if(!view.buf||view.buf.width!==W||view.buf.height!==H){
   let b=view.buf=document.createElement('canvas');b.width=W;b.height=H

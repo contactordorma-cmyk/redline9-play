@@ -1,7 +1,7 @@
 // Developer HUD: F3 or ` (backquote) toggles. Shows live telemetry, camera, renderer state,
 // the engine layers and one-shots currently sounding (with gain and playback rate) and a meter
 // per mix bus. Reads window.__redline; costs nothing while hidden.
-import {presets} from './graphics-presets.js?v=1'
+import {presets} from './graphics-presets.js?v=2'
 const CAMS={0:'CHASE',1:'COCKPIT',2:'HOOD',3:'LOOK BACK',4:'BUMPER'}
 const dbfs=x=>x>1e-5?20*Math.log10(x):-100
 export function installDebugHud(get){

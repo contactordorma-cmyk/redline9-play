@@ -1,19 +1,20 @@
 import {specs} from './power.js?v=9'
-import {garage,defaults,store,read,book,log,fmt,speed} from './garage.js?v=7'
+import {garage,defaults,store,read,book,log,fmt,speed} from './garage.js?v=10'
 import {Drive,mult} from './drive.js?v=9'
 import {AudioMotor} from './sound.js?v=12'
-import {installDebugHud} from './debug-hud.js?v=1'
-import {Graphics} from './graphics.js?v=8'
-import {HUD} from './display.js?v=7'
-import {loadInterior} from './cabin.js?v=9'
+import {installDebugHud} from './debug-hud.js?v=2'
+import {Graphics} from './graphics.js?v=10'
+import {HUD} from './display.js?v=10'
+import {loadInterior} from './cabin.js?v=10'
 import {profile,earn,stat,commit,PC,inverse,custom,onChange} from './profile.js?v=9'
-import {applyCustom} from './custom.js?v=9'
-import {Showroom,bindingEditor} from './showroom.js?v=8'
+import {applyCustom} from './custom.js?v=10'
+import {Showroom,bindingEditor} from './showroom.js?v=10'
 import {Photo} from './photo.js?v=8'
 const $=id=>document.getElementById(id)
 const hud=new HUD($('hud'),$('cockpit')),sound=new AudioMotor()
 let state='menu',route=0,muted=false,drive,world,keys={},stamp=0,hide=0,timer=0,lastRead='',setting={...defaults,...read('settings',{})}
 const alias={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD',ShiftRight:'KeyE',ShiftLeft:'KeyQ'}
+const TIMES=['Day','Sunset','Night','Cycle'],WEATHER=['Clear','Rain','Storm']
 let safe=false,keymap=inverse(),pad={},padPrev=[],photo=null,showroom=null
 Object.defineProperty(setting,'assist',{get:()=>profile.assist,enumerable:false})
 const fmtPC=n=>Math.floor(n).toLocaleString('en-US')
@@ -67,6 +68,7 @@ function settings(){
  $('graphics').textContent=safe||world?.blocked?'Compatibility':world?.ready?'3D':'Auto'
  $('graphics').disabled=!!world?.blocked
  $('graphics').setAttribute('aria-pressed',String(safe||!!world?.blocked))
+ $('tod').textContent=TIMES[setting.tod??0];$('weather').textContent=WEATHER[setting.weather??0]
  $('trans').textContent=setting.automatic?'Automatic':'Manual';$('unit').textContent=setting.metric?'KM/H':'MPH';$('density').textContent=['Light','Normal','Heavy'][setting.density]
 }
 function notice(msg){$('pop').innerText=msg;$('pop').style.opacity=1;clearTimeout(timer);timer=setTimeout(()=>$('pop').style.opacity=0,1300)}
@@ -160,6 +162,10 @@ $('change').onclick=()=>{menu();pick((setting.car+1)%specs.length);$('choose').c
 $('home').onclick=()=>menu()
 $('quality').onchange=()=>{setting.quality=$('quality').selectedIndex;settings();if(state==='paused')draw(0)}
 $('hands').onclick=()=>{setting.hands=setting.hands===false;settings()}
+// Time of day and weather are read live by the 3D world (atmos.js), so they also change mid-run.
+function skyStep(kind){if(kind==='tod')setting.tod=((setting.tod??0)+1)%4;else setting.weather=((setting.weather??0)+1)%3;settings();return kind==='tod'?TIMES[setting.tod]:WEATHER[setting.weather]}
+$('tod').onclick=()=>skyStep('tod')
+$('weather').onclick=()=>skyStep('weather')
 $('counter').onclick=()=>{setting.counter=!setting.counter;if(!setting.counter)$('perf').textContent='';settings()}
 function play(){
  $('panel').close();clear();state='drive';clock(true)
@@ -251,6 +257,8 @@ function action(code){
  if(state!=='drive'||drive.total)return
  switch(code){
  case 'KeyL':drive.lights=!drive.lights;notice(drive.lights?'HEADLIGHTS ON':'HEADLIGHTS OFF');break
+ case 'KeyT':notice('TIME  '+skyStep('tod').toUpperCase());break
+ case 'KeyY':notice('WEATHER  '+skyStep('weather').toUpperCase());break
  case 'KeyV':case 'KeyZ':{let l=code==='KeyZ'?-1:1;drive.signal=drive.signal===l?0:l;break}
  case 'KeyX':if(drive.roam){if(drive.speed>.65)notice('STOP TO CHANGE DIRECTION');else{drive.reverse=!drive.reverse;drive.gear=1;notice(drive.reverse?'REVERSE   /   W':'DRIVE')}}break
  case 'Tab':if(drive.roam)drive.map=!drive.map;break

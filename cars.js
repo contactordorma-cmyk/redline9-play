@@ -4,7 +4,8 @@ import {painted} from './scenery.js?v=7'
 import {buildVehicle} from './fleet.js?v=7'
 import {fleet,lampPosition} from './fleet-spec.js?v=7'
 import {specs} from './power.js?v=9'
-import {look,prepareRotors,upgrade} from './paint.js?v=1'
+import {look,prepareRotors,upgrade} from './paint.js?v=2'
+import './hq.js?v=1'
 function part(root,geometry,mat,x=0,y=0,z=0){
  const mesh=new T.Mesh(geometry,mat);root.add(mesh);mesh.position.set(x,y,z);return mesh
 }
@@ -64,13 +65,27 @@ function twill(o){
  o.geometry.setAttribute('uv',new T.BufferAttribute(uv,2))
  o.material.map=weave;o.material.roughness=.215;o.material.metalness=.39
 }
+// Models written by Tools/cars/import-car.mjs carry extras.redline.hq. Their geometry is
+// quantized (meshopt); it is turned back into plain floats so merging and crash deformation
+// can rewrite positions freely.
+function floatify(g){
+ for(const [k,a] of Object.entries(g.attributes)){
+  if(a.array instanceof Float32Array&&!a.isInterleavedBufferAttribute&&!a.normalized)continue
+  const n=a.count,s=a.itemSize,f=new Float32Array(n*s),get=['getX','getY','getZ','getW']
+  for(let i=0;i<n;i++)for(let j=0;j<s;j++)f[i*s+j]=a[get[j]](i)
+  g.setAttribute(k,new T.BufferAttribute(f,s))
+ }
+}
 export function playerModel(src,id=0){
- const S=specs[id],L=S.look,gen2=S.gen>1
+ const S=specs[id],L=S.look,gen2=S.gen>1,hq=!!src.userData?.redline?.hq
+ const calipers=[]
+ if(hq)src.traverse(o=>{if(o.isMesh)floatify(o.geometry)})
  const root=new T.Group(),body=new T.Group(),wheels=[];root.add(body);body.add(src);src.rotation.y=Math.PI
  const lamps=new T.MeshStandardMaterial({color:0xf63223,emissive:0xff0602,emissiveIntensity:1.15,side:T.DoubleSide})
  let brakeLight,flap,head;const paint=[]
  src.traverse(o=>{
  if(/^wheel_(front|rear)_[LR]$/.test(o.name))wheels.push(o)
+ if(/^caliper_front_[LR]$/.test(o.name))calipers.push(o)
  if(!o.isMesh)return
  o.receiveShadow=true;o.castShadow=true
  if(Array.isArray(o.material))return
@@ -78,8 +93,9 @@ export function playerModel(src,id=0){
  o.material.side=T.DoubleSide
  if(/Carbon_rear_wing_element0*1$/.test(o.name))flap=o
  if(gen2&&name.includes('carbon twill'))twill(o)
- if(name===S.paintName&&!gen2)paint.push(o.material)
- if(gen2&&name===S.paintName){
+ if(hq&&name===S.paintName){o.material.envMapIntensity=1.25;o.material.roughness=.2;o.material.metalness=.45;paint.push(o.material)}
+ if(!hq&&name===S.paintName&&!gen2)paint.push(o.material)
+ if(!hq&&gen2&&name===S.paintName){
   o.material.envMapIntensity=1.32;o.material.roughness={m5:.242,rcf:.205,zr1x:.18,r8:.2,jesko:.15}[S.key]??.16;paint.push(o.material)
  }
  if(name==='Headlamp'||name==='LED white')head=o.material
@@ -88,7 +104,7 @@ export function playerModel(src,id=0){
   o.material.envMapIntensity=1.04
  }
  if(name.includes('tail LEDs')||o.name.includes('tail_LEDs'))o.material=lamps
- if(name.includes('glazing')){o.material.metalness=.72;o.material.roughness=.09;o.material.color.setHex(0x123458)}
+ if(name.includes('glazing')&&!hq){o.material.metalness=.72;o.material.roughness=.09;o.material.color.setHex(0x123458)}
  if(o.name.startsWith('Wing_LED_brake_light')){
   brakeLight=o.material.clone();o.material=brakeLight;brakeLight.emissive.setHex(0xff0a03)
  }
@@ -100,7 +116,7 @@ export function playerModel(src,id=0){
  src.updateMatrixWorld(true)
  const toLocal=src.matrixWorld.clone().invert(),sets=new Map()
  function collect(o){
-  if(wheels.includes(o)||o===flap||Array.isArray(o.material))return
+  if(wheels.includes(o)||calipers.includes(o)||o===flap||Array.isArray(o.material))return
   if(o.isMesh&&!o.children.length){
    const key=o.material.uuid+':'+Object.keys(o.geometry.attributes).sort().join('/')
    if(!sets.has(key))sets.set(key,[])
@@ -140,17 +156,18 @@ export function playerModel(src,id=0){
  const fire=new T.SpriteMaterial({map:glowMap,color:0xffae43,depthWrite:false,blending:T.AdditiveBlending,transparent:true})
  const tail=L.tail,lampY=L.lampY
  for(let k of [-1,1]){
- let lens=new T.Sprite(glow);body.add(lens);lens.position.set(k*(gen2?.60:.688),lampY,tail);lens.scale.set(.85,.36,1)
+ let lens=new T.Sprite(glow);body.add(lens);lens.position.set(k*(L.lampX??(gen2?.60:.688)),lampY,tail);lens.scale.set(hq?.6:.85,hq?.27:.36,1)
  let jet=new T.Sprite(fire);body.add(jet);jet.position.set(k*L.jet,L.jetY??(id===1?.598:.27),L.jetZ??(gen2?tail+.013:id?2.52:2.415));if(L.center)jet.scale.set(.3,.3,1)
  if(L.quad){let j2=new T.Sprite(fire);body.add(j2);j2.position.set(k*L.jet*.35,L.jetY,L.jetZ);j2.scale.set(.2,.2,1)};jet.scale.set(.24,.235,1)
+ if(L.pair){let j2=new T.Sprite(fire);body.add(j2);j2.position.set(k*L.pair,L.jetY,L.jetZ-.01);j2.scale.set(.21,.21,1);jet.scale.set(.21,.21,1)}
  }
  const jets=[],blink=[],lamps3=[]
- const torch=new T.PointLight(0xff6e1d,0,3,2);torch.position.set(0,.53,2.96);body.add(torch)
+ const torch=new T.PointLight(0xff6e1d,0,3,2);torch.position.set(0,L.jetY?L.jetY+.2:.53,L.jetZ?L.jetZ+.55:2.96);body.add(torch)
  for(let s of [-1,1]){
-  const b=new T.Sprite(signalLamp);b.position.set(s*(gen2?.728:.83),lampY,tail);b.scale.set(.46,.22,1);body.add(b);blink.push(b)
+  const b=new T.Sprite(signalLamp);b.position.set(s*(L.signalX??(gen2?.728:.83)),lampY,tail);b.scale.set(.46,.22,1);body.add(b);blink.push(b)
   if(id===1){
    for(let j=0;j<3;j++){
-    const jet=part(body,new T.ConeGeometry([.092,.071,.046][j],1,12),new T.MeshBasicMaterial({color:[0x485aff,0xff6421,0xffefa1][j],blending:T.AdditiveBlending,transparent:true,depthWrite:false,opacity:.81}),s*.367,.598,2.51)
+    const jet=part(body,new T.ConeGeometry([.092,.071,.046][j],1,12),new T.MeshBasicMaterial({color:[0x485aff,0xff6421,0xffefa1][j],blending:T.AdditiveBlending,transparent:true,depthWrite:false,opacity:.81}),s*(L.cone??.367),L.coneY??.598,L.coneZ??2.51)
     jet.rotation.x=Math.PI/2;jets.push([jet,j])
    }
   }
@@ -181,7 +198,7 @@ export function playerModel(src,id=0){
  }
  let crashed=false
  shadow(root)
- const api={root,update,paint,body,ride:0}
+ const api={root,update,paint,body,ride:0,hq,calipers,spot}
  if(look.enabled)upgrade(api,S,wheels,rotors)
  function update(d){
  api.tick?.(d)
@@ -193,10 +210,11 @@ export function playerModel(src,id=0){
  torch.intensity=d.flash&&(id===1||gen2)?d.burst*(id===1?7:2.1):0
  for(let [jet,j] of jets){
   jet.visible=d.flash>0;const len=(.98-j*.29)*d.burst*Math.min(1,d.flash*10)*(.93+.13*Math.sin(310*d.time))
-  jet.scale.y=len;jet.position.z=2.5+len*.48
+  jet.scale.y=len;jet.position.z=(L.coneZ??2.5)+len*.48
  }
  blink.forEach((b,i)=>b.visible=d.signal===i*2-1&&d.time%.7<.37)
  for(let o of wheels){o.rotation.z=d.total&&d.elapsed>=.32&&o.name.includes(d.impact.front>0?'front':'rear')?.32:0;o.rotation.order='YXZ';o.rotation.x=o.name.includes("rear")?d.rearSpin??d.spin:d.spin;if(o.name.includes('front'))o.rotation.y=-d.steer*.25}
+ for(let c of calipers){c.rotation.order='YXZ';c.rotation.y=-d.steer*.25}
  body.rotation.z=d.roll;body.rotation.x=d.pitch
  body.position.y=d.heave-(d.total?.055:0)-api.ride
  if(brakeLight)brakeLight.emissiveIntensity=d.braking?4:.1;lamps.emissiveIntensity=d.braking?4.5:.82;glow.opacity=d.braking?1.2:.36;fire.opacity=d.flash>0?(gen2?.76*d.burst:1.4):0
