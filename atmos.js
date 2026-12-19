@@ -1,5 +1,5 @@
 // Atmosphere for the 3D world (World owns one).
-//  • Conditions: nine presets (CONDITIONS) from clear day to a midnight thunderstorm and a foggy
+//  • Conditions: ten presets (CONDITIONS) from clear day to a midnight thunderstorm and a foggy
 //    mountain morning. Each sets a time of day, cloud cover, overcast, rain, fog, valley fog and
 //    lightning; every value eases toward the new preset, so changes are gradual, never a cut.
 //  • Time of day is a set of multipliers on the route's own lighting (sun, sky panorama, hemisphere
@@ -12,15 +12,18 @@
 //  • Particles: tyre smoke (from the drive's own slip/drift telemetry), wet-road spray and verge dust.
 // Nothing here touches audio. The low-power (software GL) path gets the same lighting, rain and particles.
 import * as T from './lib/three.module.min.js'
+import {ssr} from './golden.js?v=1'
+import {terrainUniforms} from './terrain.js?v=2'
 
 const KEYS=[ // 0 day, 1 sunset, 2 night: multipliers on the route lighting
  {tint:[1,1,1],bg:1,fogMul:[1,1,1],fog:1,sunTint:[1,1,1],sun:1,elev:1,hemiTint:[1,1,1],ground:[1,1,1],hemi:1,env:1,exposure:1,night:0,glow:1,lamp:1},
- {tint:[1,.7,.52],bg:.92,fogMul:[1,.75,.6],fog:1.12,sunTint:[1,.6,.33],sun:.86,elev:.16,hemiTint:[1,.8,.66],ground:[.85,.63,.5],hemi:.66,env:.66,exposure:1.1,night:.15,glow:.8,lamp:1.6},
+ // golden hour: a low warm key light against a cool sky fill (the sky itself is golden.js)
+ {tint:[1,.7,.52],bg:.92,fogMul:[1,.75,.6],fog:1.45,sunTint:[1,.74,.44],sun:1.85,elev:.33,hemiTint:[.86,.88,1],ground:[.62,.5,.4],hemi:.5,env:.9,exposure:1.2,night:.1,glow:.9,lamp:1.5},
  // night: neutral and dark; a faint moon and sky fill, everything else comes from the lamps
  {tint:[.07,.075,.095],bg:.6,fogMul:[.05,.05,.058],fog:1.15,sunTint:[.66,.72,.88],sun:.055,elev:1.15,hemiTint:[.4,.42,.5],ground:[.15,.14,.15],hemi:.075,env:.07,exposure:1.28,night:1,glow:.24,lamp:4.2},
 ]
 export const TIMES=['Day','Sunset','Night','Cycle'],WEATHER=['Clear','Rain','Storm']
-// tod 0 day · 1 sunset · 2 night; rain 0..1; cloud cover 0..1; over: overcast deck; fog multiplier;
+// tod 0 day · 1 sunset · 2 night; rain 0..1; wet 0..1: standing water without rain; cloud cover 0..1; over: overcast deck; fog multiplier;
 // valley: low fog that pools in valleys; bolt: lightning frequency
 export const CONDITIONS=[
  {name:'Clear Day',tod:0,rain:0,cloud:.2,over:0,fog:1,valley:0,bolt:0},
@@ -32,6 +35,8 @@ export const CONDITIONS=[
  {name:'Midnight Thunderstorm',tod:2,rain:1,cloud:1,over:1,fog:2.4,valley:0,bolt:1},
  {name:'Foggy Mountain Morning',tod:.6,rain:0,cloud:.5,over:.45,fog:2.2,valley:1,bolt:0},
  {name:'Dynamic Day',cycle:true,rain:0,cloud:.3,over:0,fog:1,valley:0,bolt:0},
+ // the storm has passed: golden sun on a soaked road. Appended last, so saved choices keep their index.
+ {name:'After the Storm',tod:1,rain:0,wet:1,cloud:.34,over:0,fog:1.35,valley:0,bolt:0},
 ]
 // Saves from before the presets only had a time of day and a weather setting.
 export function conditionOf(s){
@@ -139,9 +144,9 @@ export class Atmos{
   // ---- cloud layer: a drifting fbm deck over the sky panorama, thickening into overcast --------------
   this.cloudMat=new T.ShaderMaterial({
    uniforms:{uCover:{value:0},uOver:{value:0},uTime:{value:0},uSun:{value:new T.Vector3(0,1,0)},uSunCol:{value:new T.Color()},uFog:{value:new T.Color()},
-    uFlash:{value:0},uNight:{value:0},uCity:{value:0},uDay:{value:1}},
+    uFlash:{value:0},uNight:{value:0},uCity:{value:0},uDay:{value:1},uFade:{value:1}},
    vertexShader:'varying vec3 vDir;void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:`uniform float uCover,uOver,uTime,uFlash,uNight,uCity,uDay;uniform vec3 uSun,uSunCol,uFog;varying vec3 vDir;
+   fragmentShader:`uniform float uCover,uOver,uTime,uFlash,uNight,uCity,uDay,uFade;uniform vec3 uSun,uSunCol,uFog;varying vec3 vDir;
     float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
     float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
     float fbm(vec2 p){float a=0.,w=.5;for(int i=0;i<5;i++){a+=w*n(p);p=p*2.03+vec2(1.7,9.2);w*=.5;}return a;}
@@ -163,7 +168,7 @@ export class Atmos{
      col+=vec3(.82,.86,1.)*uFlash*(.35+.9*thick);
      float hz=smoothstep(-.03,.16,d.y);
      col=mix(uFog,col,hz);
-     gl_FragColor=vec4(col,dens*mix(.35,1.,hz));
+     gl_FragColor=vec4(col,dens*mix(.35,1.,hz)*uFade);
     }`,
    transparent:true,depthWrite:false,fog:false,side:T.BackSide})
   this.clouds=new T.Mesh(new T.SphereGeometry(470,48,24),this.cloudMat);this.clouds.renderOrder=-87;this.clouds.frustumCulled=false;this.clouds.visible=false;scene.add(this.clouds)
@@ -184,7 +189,7 @@ export class Atmos{
   this.beams=new T.Group();this.beams.matrixAutoUpdate=false;this.beams.visible=false
   for(const x of [-.64,.64]){const m=new T.Mesh(cone,this.beamMat);m.position.set(x,.72,-2.05);m.frustumCulled=false;m.renderOrder=12;this.beams.add(m)}
   scene.add(this.beams)
-  this.c={tod:0,rain:0,cloud:.2,over:0,fog:1,valley:0,bolt:0};this.first=true
+  this.c={tod:0,rain:0,cloud:.2,over:0,fog:1,valley:0,bolt:0,wet:0};this.first=true
   this.carVel=new T.Vector3()
   this.tmp=new T.Vector3();this.wheels=null;this.wheelOwner=null
  }
@@ -195,7 +200,7 @@ export class Atmos{
   const want=P.cycle?cycle(this.clock+CYCLE*.3):P.tod
   // a change mid-run eases over a few seconds (rain arrives and clears more slowly)
   const ease=(key,target,rate)=>{c[key]=this.first||!dt?target:c[key]+(target-c[key])*Math.min(1,dt*rate)}
-  ease('tod',want,.9);for(const key of ['cloud','over','fog','valley','bolt'])ease(key,P[key],.7);ease('rain',P.rain,.45)
+  ease('tod',want,.9);for(const key of ['cloud','over','fog','valley','bolt'])ease(key,P[key],.7);ease('rain',P.rain,.45);ease('wet',P.wet||0,.45)
   this.first=false
   this.tod=c.tod;this.wet=c.rain
   const k=this.k=blend(this.tod),w=this.wet,o=c.over
@@ -210,7 +215,11 @@ export class Atmos{
   // valley fog: pale and soft, the low sun diffused through it
   k.fogMul=mul(k.fogMul,[1.1,1.08,1.05],c.valley*(1-k.night));k.sun*=1-.35*c.valley;k.hemi*=1+.2*c.valley
   k.valley=c.valley;k.cloud=c.cloud;k.over=o
-  k.rain=w;k.storm=Math.max(0,(w-.62)/.38)
+  k.rain=w;k.wet=Math.max(w,c.wet)
+  // how much of the golden sky shows: full at sunset, gone by night and under overcast
+  const gs=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
+  k.gold=gs(.35,.9,this.tod)*(1-gs(1.15,1.7,this.tod))*(1-o)*(1-w)
+  k.storm=Math.max(0,(w-.62)/.38)
   // lightning lights the whole scene for a few hundredths of a second
   const f=k.flash=this.lightning(dt||0,c.bolt)
   if(f>0){k.hemi+=f*(.5+1.8*k.night);k.bg+=f*.6;k.env+=f*.6;k.tint=k.tint.map(v=>v+f*.55);k.hemiTint=k.hemiTint.map(v=>Math.max(v,.85))}
@@ -294,7 +303,7 @@ export class Atmos{
   }
   // clouds
   const cu=this.cloudMat.uniforms,fogC=w.scene.fog?.color
-  this.clouds.visible=k.cloud>.02||k.over>.02
+  this.clouds.visible=(k.cloud>.02||k.over>.02)&&k.gold<.98;cu.uFade.value=1-k.gold
   this.clouds.position.copy(cpos)
   cu.uCover.value=k.cloud;cu.uOver.value=k.over;cu.uTime.value=this.clock;cu.uFlash.value=k.flash
   cu.uNight.value=k.night;cu.uCity.value=d.city?1:0;cu.uDay.value=1-k.night
@@ -317,7 +326,7 @@ export class Atmos{
   // brighter at night because they are retroreflective in the headlights
   const amb=Math.min(1,lerp(1,.62,k.rain*.6))*lerp(1,.13,k.night)*lerp(1,.86,Math.max(0,1-Math.abs(this.tod-1)))*(1-.35*shelter)
   for(const [key,m] of Object.entries(w.mats||{})){
-   if(!m?.isMeshBasicMaterial||!/^(leaf|board|turn)/.test(key))continue
+   if(!m?.isMeshBasicMaterial||m.userData.lit||!/^(leaf|board|turn)/.test(key))continue
    m.userData.base??=m.color.clone()
    m.color.copy(m.userData.base).multiplyScalar(key[0]==='l'?amb:Math.max(amb,.42))
   }
@@ -326,8 +335,12 @@ export class Atmos{
   if(lm){lm.userData.base??=lm.color.clone();lm.color.copy(lm.userData.base).multiplyScalar(k.lamp)}
   // wet asphalt
   const road=w.mats?.road
-  if(road?.userData?.wet){road.userData.wet.value=k.rain;road.normalScale?.setScalar(.55*(1-.5*k.rain))}
-  else if(road){road.userData.dry??=road.color.clone();road.color.copy(road.userData.dry).multiplyScalar(lerp(1,.62,k.rain))}
+  if(road?.userData?.wet){road.userData.wet.value=k.wet;road.userData.rain.value=k.rain;ssr.uTime.value=this.clock%600;road.normalScale?.setScalar(.55*(1-.3*k.wet))}
+  else if(road){road.userData.dry??=road.color.clone();road.color.copy(road.userData.dry).multiplyScalar(lerp(1,.62,k.wet))}
+  // the tyre-polish overlay would lie on top of the water; soaked ground and lane paint darken with the road
+  if(w.mats?.stripe){w.mats.stripe.visible=k.wet<.5}
+  terrainUniforms.uWet.value=Math.max(k.rain,k.wet*.55)
+  const line=w.mats?.line;if(line&&line.userData.wet)line.userData.wet.value=k.wet
   d.cabinDim=Math.min(1,k.night*.92+k.rain*.22)*(1-.5*shelter)
   d.rainOnGlass=k.rain*(1-shelter)
   // the 2D smoke overlay steps aside while this runs
@@ -369,9 +382,9 @@ export class Atmos{
    const smoke=Math.min(1,(d.smoke||0)*1.25+(d.lineLock?.9:0))*(1-.6*k.rain)
    const sRate=smoke>.04?smoke*62*budget:0
    // spray from standing water
-   const spray=k.rain>.08&&v>6?k.rain*Math.min(1,v/38)*58*budget*(1-shelter):0
+   const spray=k.wet>.08&&v>6?k.wet*Math.min(1,v/38)*58*budget*(1-shelter):0
    // verge dust when the tyres run off the asphalt edge
-   const dust=!d.roam&&k.rain<.3&&v>6&&Math.abs(d.offset||0)>5.05?Math.min(1,v/30)*34*budget:0
+   const dust=!d.roam&&k.wet<.3&&v>6&&Math.abs(d.offset||0)>5.05?Math.min(1,v/30)*34*budget:0
    for(const p of pts){
     for(let n=this.carry(sRate*h,0);n>0;n--){
      const g=.8+Math.random()*.1

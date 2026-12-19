@@ -1,5 +1,5 @@
 import {grid,blocks,props,nearby,elevation} from './island.js?v=8'
-import {Batch} from './scenery.js?v=8'
+import {Batch} from './scenery.js?v=9'
 import * as T from './lib/three.module.min.js'
 import {fleet} from './fleet-spec.js?v=7'
 import {tiles} from './traffic/tiles.js?v=7'

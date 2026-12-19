@@ -1,22 +1,23 @@
-import {island} from './district.js?v=11'
+import {island} from './district.js?v=12'
 import {pose} from './island.js?v=8'
 import * as T from './lib/three.module.min.js'
 import {GLTFLoader} from './lib/GLTFLoader.js'
 import {MeshoptDecoder} from './lib/meshopt_decoder.module.js'
-import {makeMaterials} from './scenery.js?v=8'
-import {chunk,CHUNK,worldMaterials} from './scenery3.js?v=1'
-import {Land} from './land.js?v=1'
+import {makeMaterials} from './scenery.js?v=9'
+import {chunk,CHUNK,worldMaterials} from './scenery3.js?v=2'
+import {Land} from './land.js?v=2'
 import {LOOP} from './route.js?v=1'
-import {landscape} from './environment.js?v=7'
+import {landscape} from './environment.js?v=8'
 import {fleet} from './fleet-spec.js?v=7'
-import {playerModel,trafficModel} from './cars.js?v=11'
+import {playerModel,trafficModel} from './cars.js?v=12'
 import {specs} from './power.js?v=10'
 import {clamp,frame,point,mix,approach,HALF} from './drive.js?v=10'
 import {look} from './paint.js?v=2'
-import {Post} from './post.js?v=3'
-import {presets} from './graphics-presets.js?v=2'
-import {upgradeRoad} from './asphalt.js?v=2'
-import {Atmos} from './atmos.js?v=2'
+import {Post} from './post.js?v=4'
+import {presets} from './graphics-presets.js?v=3'
+import {upgradeRoad} from './asphalt.js?v=3'
+import {Atmos} from './atmos.js?v=3'
+import {ssr,light as goldLight,GoldenProbe,goldenDome,litFoliage,lineMaterial,tufts} from './golden.js?v=1'
 import {wet,wetPaint} from './wet.js?v=1'
 const rad=Math.PI/180
 // Aerial perspective: exponential (not squared) distance fog, so the near world stays crisp while
@@ -88,15 +89,21 @@ export class World{
  const tex=async url=>{const pic=await t.loadAsync(url);pic.colorSpace=T.SRGBColorSpace;progress(++count);return pic}
  const [rs,env,rock,alpine,coast]=await Promise.all([loader.loadAsync(specs[this.id].glb+'.glb?v=10').then(x=>{progress(++count);return x.scene}),landscape(),...['rock_face_03.jpg','alpine.jpg','coast.jpg'].map(tex)])
  const asTexture=canvas=>{const m=new T.CanvasTexture(canvas);m.colorSpace=T.SRGBColorSpace;m.anisotropy=4;return m}
- this.mats=worldMaterials(makeMaterials({road:asTexture(env.asphalt),rock,earth:asTexture(env.grass),foliage:[env.trees[0],env.trees[3],null,env.trees[4],env.brushes[0],env.trees[5]].map(e=>e?asTexture(e):null)}))
+ this.mats=worldMaterials(makeMaterials({road:asTexture(env.asphalt),rock,earth:asTexture(env.grass),foliage:[env.trees[0],env.trees[3],null,env.trees[4],env.brushes[0],env.trees[5],...env.firs,tufts()].map(e=>e?asTexture(e):null)}))
  const grass=asTexture(env.grass);grass.wrapS=grass.wrapT=T.RepeatWrapping
  const rockT=rock.clone();rockT.wrapS=rockT.wrapT=T.RepeatWrapping;rockT.needsUpdate=true
- this.land=new Land(this.scene,{grass,rock:rockT})
+ const tile=(img,srgb=true)=>{const m=new T.Texture(img);m.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;m.wrapS=m.wrapT=T.RepeatWrapping;m.anisotropy=8;m.needsUpdate=true;return m}
+ const P=env.pass,gravel=tile(P.gravel)
+ this.mats.gravel=new T.MeshStandardMaterial({map:gravel,color:0xc9c4ba,roughness:.95})
+ this.mats.line=lineMaterial()
+ if(!this.lowPower)for(const [k,m] of Object.entries(this.mats))if(/^leaf/.test(k))litFoliage(m,k==='leaf9'||k==='leaf4')
+ this.land=new Land(this.scene,{grass,rock:rockT,grass2:tile(P.grass),grassN:tile(P.grassN,false),rock2:tile(P.rock),rockN:tile(P.rockN,false),gravel})
  this.land.facades.forEach((m,k)=>this.mats['facade'+k]=m)
  if(!this.lowPower)upgradeRoad(this.mats.road,env.asphalt)
  this.skies=[alpine,coast]
  // A sharp background and a small separate reflection probe avoid filtering the full panorama each time the weather changes.
  this.sky=new T.Mesh(new T.SphereGeometry(505,60,34),new T.MeshBasicMaterial({map:alpine,depthWrite:false,fog:false}))
+ if(!this.lowPower){goldenDome(this.sky.material);this.golden=new GoldenProbe()}
  this.sky.geometry.scale(-1,1,1);this.sky.renderOrder=-90;this.scene.add(this.sky)
  this.probes=this.skies.map(tex=>{
  const c=document.createElement('canvas');c.width=this.lowPower?256:1024;c.height=c.width/2
@@ -211,6 +218,16 @@ export class World{
  this.portal.intensity=53*k*(1-.05*offset*offset)
  const x=p.x+p.sin*19,y=p.y,z=p.z-p.cos*19
  this.sun.target.position.set(x,y,z);this.sun.position.set(x-63,y+(d.city?43:69)*A.elev,z-43)
+ // golden hour: sky dome, reflection probe, haze and foliage all take their light from the same sun
+ if(this.golden){
+  const G=A.gold||0,L=goldLight,s=this.sunDir??=new T.Vector3();s.copy(this.sun.position).sub(this.sun.target.position).normalize()
+  L.uSunDir.value.copy(s);L.uGold.value=G
+  if(G>0)this.scene.fog.color.lerp(c.setRGB(.80,.555,.385),G)
+  const want=G>.5?this.golden.get(this.renderer,s):this.probes[idx]
+  if(this.scene.environment!==want){this.scene.environment=want;this.scene.environmentRotation.y=want===this.golden.rt.texture?0:this.sky.rotation.y}
+  L.uSunCol.value.copy(this.sun.color).multiplyScalar(this.sun.intensity*.36)
+  L.uAmbCol.value.copy(this.hemi.color).multiplyScalar(this.hemi.intensity*.3+this.scene.environmentIntensity*.2)
+ }
  }
  draw(d,dt,lookBack){
  const q=d.settings.quality??1
@@ -239,7 +256,7 @@ export class World{
  car.rotation.set(p.slope,p.yaw-Math.atan(d.lateral/Math.max(23,d.speed*.8))*.89-(d.roam?0:d.driftAngle||0),0,"YXZ")
  this.player.update(d)
  const mode=lookBack?3:d.cam
- for(let [i,g] of this.chunks)g.visible=!d.roam&&(mode===3||!this.behind?.has(i))
+ for(let [i,g] of this.chunks){g.visible=!d.roam&&(mode===3||!this.behind?.has(i));for(const m of g.children)if(m.userData.grass)m.visible=q>1}
  if(this.land){this.land.group.visible=this.land.far.visible=this.land.ribbon.visible=!d.roam}
  car.visible=mode===0
  let lod=0
@@ -364,8 +381,8 @@ export class World{
  if(this.land&&!d.roam){this.land.update(cam.position.x,cam.position.z,t,this.land.tiles.size===0);this.land.setNight(clamp(this.atmos.k.night??0))}
  this.renderer.setRenderTarget(null)
  this.renderer.setViewport(0,0,this.canvas.width,this.canvas.height)
- if(this.postRender)this.postRender(this.renderer,this.scene,cam,d)
- else if(this.post)this.post.render(dt,car)
+ if(this.postRender)ssr.uSSR.value=0,this.postRender(this.renderer,this.scene,cam,d)
+ else if(this.post){this.post.wet=!d.roam&&this.atmos.k.wet>.02;this.post.render(dt,car)}
  else this.renderer.render(this.scene,cam)
  // Resolution never drops on its own: the preset's pixel budget is fixed (graphics-presets.js).
  this.frames++

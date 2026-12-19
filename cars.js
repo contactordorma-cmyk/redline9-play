@@ -1,6 +1,6 @@
 import * as T from './lib/three.module.min.js'
 import {mergeGeometries} from './lib/BufferGeometryUtils.js'
-import {painted} from './scenery.js?v=8'
+import {painted} from './scenery.js?v=9'
 import {buildVehicle} from './fleet.js?v=7'
 import {fleet,lampPosition} from './fleet-spec.js?v=7'
 import {specs} from './power.js?v=10'

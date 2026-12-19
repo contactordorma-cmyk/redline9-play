@@ -217,12 +217,14 @@ export function terrainMaterial(tex,hole=null){
  const m=new T.MeshStandardMaterial({color:0xffffff,roughness:.94,metalness:0})
  m.customProgramCacheKey=()=>hole?'terrain-far':'terrain'
  m.onBeforeCompile=sh=>{
-  sh.uniforms.tGrass={value:tex.grass};sh.uniforms.tRock={value:tex.rock};sh.uniforms.uWet=terrainUniforms.uWet
+  sh.uniforms.tGrass={value:tex.grass};sh.uniforms.tRock={value:tex.rock};
+  sh.uniforms.tG2={value:tex.grass2};sh.uniforms.tGN={value:tex.grassN};sh.uniforms.tR2={value:tex.rock2};sh.uniforms.tRN={value:tex.rockN};sh.uniforms.tGv={value:tex.gravel}
+ sh.uniforms.uWet=terrainUniforms.uWet
   if(hole)sh.uniforms.uHole=hole
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 land;\nvarying vec3 vLand;\nvarying vec3 vW;\nvarying vec3 vN;')
    .replace('#include <begin_vertex>','#include <begin_vertex>\nvLand=land;vW=(modelMatrix*vec4(position,1.)).xyz;vN=normalize(mat3(modelMatrix)*normal);')
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-uniform sampler2D tGrass;uniform sampler2D tRock;uniform float uWet;${hole?'uniform vec4 uHole;':''}
+uniform sampler2D tGrass,tRock,tG2,tGN,tR2,tRN,tGv;uniform float uWet;${hole?'uniform vec4 uHole;':''}
 varying vec3 vLand;varying vec3 vW;varying vec3 vN;
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}`)
@@ -233,21 +235,38 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i
   float big=vn(wp*.004)*.6+vn(wp*.017)*.3+vn(wp*.09)*.1;
   vec3 grass=texture2D(tGrass,wp*.045).rgb*mix(vec3(.78,.86,.62),vec3(1.05,1.,.78),big);
   grass=mix(grass,texture2D(tGrass,wp*.0071).rgb*vec3(.86,.9,.7),.38);
+  // close ground: moss, short grass and stones; two scales so the tile never shows
+  float nearK=1.-smoothstep(60.,420.,distance(vW,cameraPosition));
+  vec3 g2=texture2D(tG2,wp*.11).rgb;g2=mix(g2,texture2D(tG2,wp.yx*.037+.3).rgb,.4);
+  float gl=dot(g2,vec3(.3,.6,.1));
+  vec3 alpine=mix(vec3(gl),g2,.62)*mix(vec3(.46,.86,.44),vec3(.82,1.02,.62),big);
+  grass=mix(alpine,grass*vec3(.72,.86,.6),vLand.x);
   vec3 earth=mix(vec3(.36,.30,.22),vec3(.47,.40,.30),vn(wp*.21));
   vec3 rx=texture2D(tRock,vW.zy*.035).rgb,rz=texture2D(tRock,vW.xy*.035).rgb,ry=texture2D(tRock,wp*.035).rgb;
-  vec3 an=abs(n);vec3 rock=(rx*an.x+rz*an.z+ry*an.y)/(an.x+an.y+an.z)*vec3(.92,.9,.88);
+  rx=mix(rx,texture2D(tR2,vW.zy*.013).rgb,.5);rz=mix(rz,texture2D(tR2,vW.xy*.013).rgb,.5);ry=mix(ry,texture2D(tR2,wp*.013).rgb,.5);
+  vec3 an=abs(n);vec3 rock=(rx*an.x+rz*an.z+ry*an.y)/(an.x+an.y+an.z);rock=mix(vec3(dot(rock,vec3(.33))),rock,.45)*vec3(.94,.93,.95)*(.7+.5*vn(vec2(vW.x+vW.z,vW.y*2.6)*.02));
   float rockMix=smoothstep(.36,.6,slope+big*.18-.09);
   vec3 col=mix(grass,earth,smoothstep(.18,.36,slope)*.7);
   col=mix(col,rock,rockMix);
   float snow=smoothstep(255.,330.,vW.y+big*60.)*smoothstep(.62,.35,slope);
-  col=mix(col,vec3(.93,.95,.98),snow);
+  col=mix(col,vec3(.72,.75,.80),snow*.9);
   vec3 park=mix(vec3(.30,.40,.20),vec3(.42,.46,.30),vn(wp*.06))*texture2D(tGrass,wp*.12).rgb*1.6;
   col=mix(col,park,vLand.x*.85);
-  col=mix(col,vec3(.36,.35,.33),vLand.y*.85);
+  col=mix(col,texture2D(tGv,wp*.4).rgb*vec3(.82,.79,.74),vLand.y*smoothstep(.1,.75,vLand.y+(vn(wp*1.3)-.5)*.7));
   float shore=smoothstep(${(SEA+2.4).toFixed(1)},${(SEA-.4).toFixed(1)},vW.y);
   col=mix(col,vec3(.52,.47,.38),shore);
   col=mix(col,col*.55,uWet*(1.-rockMix*.4));
   diffuseColor.rgb*=col;`)
+  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+  {float nd=1.-smoothstep(40.,260.,distance(vW,cameraPosition));
+   if(nd>0.||rockMix>.01){
+    vec3 a=texture2D(tGN,wp*.11).xyz*2.-1.,wn=normalize(vN);
+    vec3 q=abs(wn);q/=q.x+q.y+q.z;
+    vec3 tx=texture2D(tRN,vW.zy*.05).xyz*2.-1.,tz=texture2D(tRN,vW.xy*.05).xyz*2.-1.,tt=texture2D(tRN,vW.zy*.012).xyz*2.-1.,tu=texture2D(tRN,vW.xy*.012).xyz*2.-1.;
+    vec3 rockN=vec3(0.,tx.y+tt.y*1.4,tx.x+tt.x*1.4)*q.x+vec3(tz.x+tu.x*1.4,tz.y+tu.y*1.4,0.)*q.z;
+    wn=normalize(wn+vec3(a.x,0.,-a.y)*.9*nd*(1.-rockMix)+rockN*1.1*rockMix);
+    normal=normalize((viewMatrix*vec4(wn,0.)).xyz);
+   }}`)
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.55,uWet*.8);roughnessFactor=mix(roughnessFactor,.78,smoothstep(.36,.6,1.-normalize(vN).y));')
  }
  return m

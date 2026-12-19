@@ -1,4 +1,4 @@
-import {nav} from './district.js?v=11'
+import {nav} from './district.js?v=12'
 import {frame,X,clamp} from './drive.js?v=10'
 import {specs} from './power.js?v=10'
 import {character,equipped,watch} from './profile.js?v=9'

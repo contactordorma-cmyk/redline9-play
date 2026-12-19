@@ -9,6 +9,7 @@
 //  • rain (mat.userData.wet.value 0..1, driven by atmos.js): darker soaked binder, near-mirror standing
 //    water in the wheel ruts, gutters and low patches, flattened relief under the water film.
 import * as T from './lib/three.module.min.js'
+import {ssr,SSR_GLSL} from './golden.js?v=1'
 
 const ROAD_W=13.7,REPEAT_M=8   // the road strip spans ±6.85 m and its texture repeats every 8 m (scenery.js)
 
@@ -76,11 +77,12 @@ export function upgradeRoad(mat,canvas){
  const m=maps(canvas)
  mat.normalMap=m.normal;mat.normalScale=new T.Vector2(.55,.55)
  mat.roughnessMap=m.rough;mat.roughness=1
- const wet=mat.userData.wet={value:0}
+ const wet=mat.userData.wet={value:0},rain=mat.userData.rain={value:0}
  mat.onBeforeCompile=sh=>{
-  sh.uniforms.rlWet=wet
+  sh.uniforms.rlWet=wet;sh.uniforms.rlRain=rain;Object.assign(sh.uniforms,ssr)
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRw=(modelMatrix*vec4(position,1.)).xyz;')
   sh.fragmentShader=sh.fragmentShader
-   .replace('#include <common>','#include <common>\nuniform float rlWet;\n'+NOISE)
+   .replace('#include <common>','#include <common>\nuniform float rlWet,rlRain;varying vec3 vRw;\n'+NOISE+SSR_GLSL)
    .replace('#include <map_fragment>',`#include <map_fragment>
  float rlX=(vMapUv.x-.5)*${ROAD_W.toFixed(2)},rlS=vMapUv.y*${REPEAT_M.toFixed(1)};
  float rlBig=rlfbm(vec2(rlX*.16,rlS*.035));
@@ -89,18 +91,34 @@ export function upgradeRoad(mat,canvas){
  float rlEdge=smoothstep(5.6,6.7,abs(rlX));   // gutters
  diffuseColor.rgb*=(.9+.2*rlBig)*(1.-.22*rlPatch)*(1.-.42*rlSk)*(1.-.18*rlEdge);
  float rlRut=0.;for(int i=0;i<4;i++){float c=(float(i)-1.5)*3.4;rlRut=max(rlRut,exp(-pow((abs(rlX-c)-.8)/.28,2.)));}
- float rlPud=rlWet*clamp(smoothstep(.5,.66,rlfbm(vec2(rlX*.42,rlS*.07))+.22*rlRut+.3*rlEdge+.12*rlPatch)+.35*rlEdge,0.,1.);
- diffuseColor.rgb*=mix(1.,.56,rlWet)*(1.-.25*rlPud);`)
+ // standing water: irregular pools from world-space noise (so they never repeat with the texture),
+ // collecting in the wheel ruts and gutters, with a damp halo around each one
+ float rlPn=rlfbm(vRw.xz*.17+3.1)*.78+rlfbm(vRw.xz*.63)*.22+.07*rlRut+.16*rlEdge+.05*rlPatch+.05*(rlWet-.75);
+ float rlPud=rlWet*smoothstep(.53,.58,rlPn);
+ float rlDamp=rlWet*smoothstep(.4,.57,rlPn);
+ diffuseColor.rgb*=mix(1.,mix(.8,.6,rlDamp),rlWet)*(1.-.22*rlPud);`)
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
  roughnessFactor=clamp(roughnessFactor+(rlBig-.5)*.14-.12*rlPatch-.22*rlSk-.1*rlEdge,.12,1.);
- roughnessFactor=mix(roughnessFactor,mix(.3,.045,rlPud),rlWet);`)
+ roughnessFactor=mix(roughnessFactor,mix(mix(.46,.26,rlDamp),.035,rlPud),rlWet);`)
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
- normal=normalize(mix(normal,nonPerturbedNormal,rlPud*.9));
+ normal=normalize(mix(normal,nonPerturbedNormal,rlPud*.97));
+ if(rlRain>.02&&rlPud>.05){                                    // rain rings on the pools
+  vec2 g=vRw.xz*3.2,id=floor(g),q=fract(g)-.5;float h=rlh(id),ph=fract(uTime*1.3+h*7.),r=length(q-(vec2(h,rlh(id+9.))-.5)*.4);
+  float w=sin((r-ph*.5)*58.)*exp(-abs(r-ph*.5)*22.)*(1.-ph);
+  normal=normalize(normal+(viewMatrix*vec4(normalize(vec3(q.x,0.,q.y)+1e-4)*w*.16*rlRain*rlPud,0.)).xyz);
+ }`)
+   .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
  #ifdef USE_FOG
- // standing water mirrors the bright horizon at grazing angles (the probe's horizon is mostly trees and rock)
- totalEmissiveRadiance+=fogColor*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.)*(rlPud*.6+rlWet*.12);
+ totalEmissiveRadiance+=fogColor*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.)*rlWet*.1; // haze glow keeps lanes readable at night
+ #endif
+ #ifdef RE_IndirectSpecular
+ if(rlWet>.02){
+  vec3 rN=inverseTransformDirection(normal,viewMatrix),rR=reflect(normalize(vRw-cameraPosition),rN);rR.y=max(rR.y,.012);
+  vec4 rS=traceSSR(vRw,normalize(rR),material.roughness);
+  radiance=mix(radiance,rS.rgb,rS.a*smoothstep(.02,.2,rlWet));
+ }
  #endif`)
  }
- mat.customProgramCacheKey=()=>'rl-asphalt-2'
+ mat.customProgramCacheKey=()=>'rl-asphalt-3'
  mat.needsUpdate=true
 }

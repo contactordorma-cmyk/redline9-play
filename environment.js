@@ -1,5 +1,5 @@
 // Both renderers use the same tree, rock, aggregate and road materials.
-const files=['fir_tree_01','pine_tree_01','fir_sapling_medium','tree_small_02','jacaranda_tree','shrub_04','shrub_01','wild_rooibos_bush','rock_face_01','rock_face_02','grass_ground','gravel_ground_01','asphalt_07']
+const files=['fir_tree_01','pine_tree_01','fir_sapling_medium','tree_small_02','jacaranda_tree','shrub_04','shrub_01','wild_rooibos_bush','rock_face_01','rock_face_02','grass_ground','gravel_ground_01','asphalt_07','pass_grass','pass_grass_n','pass_rock','pass_rock_n','pass_gravel']
 let cache
 export function landscape(){
  if(!cache)cache=Promise.all(files.map(f=>new Promise((ok,no)=>{
@@ -58,5 +58,8 @@ function build(imgs){
   g.addColorStop(0,'#17171db5');g.addColorStop(.17,'#0f1e3009');g.addColorStop(.7,'#fff1c215');g.addColorStop(1,'#1e273377')
   c.fillStyle=g;c.fillRect(0,0,w,h)
  })
- return {trees,rocks,grass,shade,brushes,asphalt,gravel:imgs[11]}
+ return {trees,rocks,grass,shade,brushes,asphalt,gravel:imgs[11],
+  // the young firs are the fullest conifers in the set; scaled up they make the pass forest
+  firs:[crop(2,0,0,380,652),crop(2,392,56,300,548),crop(2,728,170,296,392)],
+  pass:{grass:imgs[13],grassN:imgs[14],rock:imgs[15],rockN:imgs[16],gravel:imgs[17]}}
 }

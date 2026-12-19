@@ -2,7 +2,7 @@
 // the city skyline. Everything here is real geometry, so mountains, the bridge and the towers are
 // visible kilometres away (the far plane is 9 km; aerial perspective comes from atmos.js fog).
 import * as T from './lib/three.module.min.js'
-import {height,tileGeometry,terrainMaterial,BOUNDS,SEA,lastInfo,noise} from './terrain.js?v=1'
+import {height,tileGeometry,terrainMaterial,BOUNDS,SEA,lastInfo,noise} from './terrain.js?v=2'
 import {frame,LOOP,zone,pieceList,lanes,LANE,ZONES} from './route.js?v=1'
 
 const TILE=256

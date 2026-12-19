@@ -1,8 +1,8 @@
 import {specs} from './power.js?v=10'
-import {freeRender} from './district.js?v=11'
+import {freeRender} from './district.js?v=12'
 import {covered,X,Y,frame,clamp,approach,isCity} from './drive.js?v=10'
-import {painted,palm,facade,rng,sign} from './scenery.js?v=8'
-import {landscape} from './environment.js?v=7'
+import {painted,palm,facade,rng,sign} from './scenery.js?v=9'
+import {landscape} from './environment.js?v=8'
 const image=url=>new Promise((ok,fail)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=fail;i.src=url})
 const TAU=Math.PI*2
 const texture=(w,h,draw)=>painted(w,h,draw).image

@@ -1,11 +1,11 @@
-import {nav} from './district.js?v=11'
+import {nav} from './district.js?v=12'
 import {frame,clamp,mix,X} from './drive.js?v=10'
 const pi=Math.PI,RED='#ff4935'
 function circle(c,x,y,r,col){c.beginPath();c.arc(x,y,r,0,pi*2);c.fillStyle=col;c.fill()}
 function label(c,x,y,size,txt,color='#fff',font='Barlow'){
  c.fillStyle=color;c.font=size+'px '+font+',sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,x,y)
 }
-import {cockpit as drawCabin} from './cabin.js?v=11'
+import {cockpit as drawCabin} from './cabin.js?v=12'
 export class HUD{
  constructor(el,cockpit){this.ctx=el.getContext('2d',{willReadFrequently:true});this.c=cockpit.getContext('2d',{willReadFrequently:true});this.resize()}
  resize(){const d=this.reduced?Math.min(1,Math.sqrt(600000/(innerWidth*innerHeight))):Math.min(devicePixelRatio,1.5);this.w=innerWidth;this.h=innerHeight

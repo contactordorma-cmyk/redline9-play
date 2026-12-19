@@ -6,8 +6,8 @@
 // Geometry is batched per material (vertex colours carry most tints) to keep draw calls low.
 import * as T from './lib/three.module.min.js'
 import {frame,LOOP,zone,lanes,LANE,pieceList} from './route.js?v=1'
-import {height,SEA} from './terrain.js?v=1'
-import {rng,painted} from './scenery.js?v=8'
+import {height,SEA,probe} from './terrain.js?v=2'
+import {rng,painted} from './scenery.js?v=9'
 
 export const CHUNK=128
 const NCH=LOOP/CHUNK
@@ -57,8 +57,9 @@ class Batch{
    if(m.c.length===m.p.length)geo.setAttribute('color',new T.Float32BufferAttribute(m.c,3))
    if(!mats[id]?.isMeshBasicMaterial)geo.computeVertexNormals()
    const mesh=new T.Mesh(geo,mats[id]||mats.paint)
-   mesh.receiveShadow=true;mesh.castShadow=/paint|metal|facade|leaf|concrete|board/.test(id)
-   if(/leaf/.test(id))mesh.userData.noAO=true
+   mesh.receiveShadow=true;mesh.castShadow=/paint|metal|zinc|facade|leaf|concrete|board/.test(id)
+   if(/leaf/.test(id)||mats[id]?.isMeshBasicMaterial)mesh.userData.noAO=true // unlit signs and lamps have no normals: AO turned them grey
+   if(id==='leaf9'){mesh.userData.grass=true;mesh.castShadow=false}
    group.add(mesh)
   }
   return group
@@ -72,6 +73,7 @@ export function worldMaterials(base){
  const m={
   paint:std({vertexColors:true,roughness:.72,side:T.DoubleSide}),
   metal:std({vertexColors:true,roughness:.34,metalness:.75,side:T.DoubleSide}),
+  zinc:std({vertexColors:true,roughness:.42,metalness:.8,side:T.DoubleSide}),
   glow:basic({vertexColors:true,toneMapped:false}),
   lamp:basic({color:0xfff0d2,toneMapped:false}),
   // light pools on the asphalt under each lamp head: additive, faded in by atmos.js at dusk and night
@@ -107,10 +109,10 @@ export function chunk(index,mats){
   // asphalt: our carriageway plus shoulders (tapering with the lanes)
   g.quad('road',pt(p,L-1.15,0),pt(p,R+1.15,0),pt(n,R2+1.15,0),pt(n,L2-1.15,0),null,1,.25,0,s*.125)
   // edge lines: yellow on the median side, white on the outside
-  g.quad('paint',pt(p,R+.155,.012),pt(p,R+.305,.012),pt(n,R2+.305,.012),pt(n,R2+.155,.012),COL.white)
-  g.quad('paint',pt(p,L-.305,.012),pt(p,L-.155,.012),pt(n,L2-.155,.012),pt(n,L2-.305,.012),COL.yellow)
+  g.quad('line',pt(p,R+.155,.012),pt(p,R+.305,.012),pt(n,R2+.305,.012),pt(n,R2+.155,.012),COL.white)
+  g.quad('line',pt(p,L-.305,.012),pt(p,L-.155,.012),pt(n,L2-.155,.012),pt(n,L2-.305,.012),COL.yellow)
   // lane lines between lanes that exist on both ends of this step
-  if(((s%12)+12)%12<4)for(let k=Math.ceil(Math.max(lo,l2.lo)-.02);k<Math.floor(Math.min(hi,l2.hi)+.02);k++){const x=(k+.5)*LANE;g.strip('paint',p,n,x-.075,x+.075,.014,.014,COL.white)}
+  if(((s%12)+12)%12<4)for(let k=Math.ceil(Math.max(lo,l2.lo)-.02);k<Math.floor(Math.min(hi,l2.hi)+.02);k++){const x=(k+.5)*LANE;g.strip('line',p,n,x-.075,x+.075,.014,.014,COL.white)}
   // tyre-polished wheel tracks
   for(let k=Math.ceil(lo-.02);k<=Math.floor(hi+.02);k++)for(const o of [-.81,.81])g.strip('stripe',p,n,k*LANE+o-.21,k*LANE+o+.21,.007)
   if(s%8===0)for(const x of [L-.23,R+.23])g.box('glow',pt(p,x,.011),.115,.035,.16,p.yaw,C(0xff9933))
@@ -167,9 +169,9 @@ function urbanStep(g,s,p,n,L,R,zk,q){
  // oncoming carriageway (same number of lanes), markings mirrored
  const {lo,hi}=lanes(s),lanesN=hi-lo+1,o0=m1,o1=o0-1.15-lanesN*LANE-1.15
  g.strip('road',p,n,o1,o0,0,0,null,1,.25,s*.125)
- g.strip('paint',p,n,o0-.305,o0-.155,.012,.012,COL.yellow)
- g.strip('paint',p,n,o1+.155,o1+.305,.012,.012,COL.white)
- if(((s%12)+12)%12<4)for(let k=1;k<lanesN;k++){const x=o0-1.15-k*LANE;g.strip('paint',p,n,x-.075,x+.075,.014,.014,COL.white)}
+ g.strip('line',p,n,o0-.305,o0-.155,.012,.012,COL.yellow)
+ g.strip('line',p,n,o1+.155,o1+.305,.012,.012,COL.white)
+ if(((s%12)+12)%12<4)for(let k=1;k<lanesN;k++){const x=o0-1.15-k*LANE;g.strip('line',p,n,x-.075,x+.075,.014,.014,COL.white)}
  if(!cross){
   g.wall('paint',p,n,o1,-.05,.15,COL.curb)
   g.strip('concrete',p,n,o1-walk,o1,.15,.15,city?COL.walk:COL.walk2)
@@ -177,7 +179,7 @@ function urbanStep(g,s,p,n,L,R,zk,q){
 }
 function highwayStep(g,s,p,n,L,R,lanesN){
  // paved shoulder, rumble strip, guardrail outside; inner shoulder and concrete median barrier
- g.strip('road',p,n,R+1.15,R+3.2,0,0,null,1,.25,s*.125)
+ g.quad('road',pt(p,R+1.15,0),pt(p,R+3.2,0),pt(n,R+3.2,0),pt(n,R+1.15,0),null,.15,.25,.82,s*.125)
  if(s%4<2)g.strip('paint',p,n,R+.5,R+.9,.009,.009,C(0x9a9890))
  guardrail(g,s,p,n,R+3.5,1)
  const b=L-1.5
@@ -186,24 +188,37 @@ function highwayStep(g,s,p,n,L,R,lanesN){
  // oncoming carriageway
  const o0=b-.6,o1=o0-1.5-lanesN*LANE-3.2
  g.strip('road',p,n,o1,o0,0,0,null,1,.25,s*.125)
- g.strip('paint',p,n,o0-1.65,o0-1.5,.012,.012,COL.yellow);g.strip('paint',p,n,o1+3.05,o1+3.2,.012,.012,COL.white)
- if(((s%12)+12)%12<4)for(let k=1;k<lanesN;k++){const x=o0-1.5-k*LANE;g.strip('paint',p,n,x-.075,x+.075,.014,.014,COL.white)}
+ g.strip('line',p,n,o0-1.65,o0-1.5,.012,.012,COL.yellow);g.strip('line',p,n,o1+3.05,o1+3.2,.012,.012,COL.white)
+ if(((s%12)+12)%12<4)for(let k=1;k<lanesN;k++){const x=o0-1.5-k*LANE;g.strip('line',p,n,x-.075,x+.075,.014,.014,COL.white)}
  guardrail(g,s,p,n,o1-.3,-1)
 }
 function mountainStep(g,s,p,n,L,R){
- g.strip('road',p,n,R+1.15,R+1.8,0,0,null,1,.25,s*.125);g.strip('road',p,n,L-1.8,L-1.15,0,0,null,1,.25,s*.125)
+ g.quad('road',pt(p,R+1.15,0),pt(p,R+1.8,0),pt(n,R+1.8,0),pt(n,R+1.15,0),null,.048,.25,.94,s*.125);g.quad('road',pt(p,L-1.8,0),pt(p,L-1.15,0),pt(n,L-1.15,0),pt(n,L-1.8,0),null,.048,.25,.012,s*.125)
  // a guardrail wherever the ground falls away; a gutter where the road is cut into the slope
  for(const [x,sd] of [[R+2.05,1],[L-2.05,-1]]){
   const f=frame(s+1),gx=f.x+(x+sd*9)*f.cos,gz=f.z+(x+sd*9)*f.sin,h=height(gx,gz,false)
-  if(h<f.y-1.6)guardrail(g,s,p,n,x,sd)
-  else g.strip('paint',p,n,Math.min(x,x-sd*.7),Math.max(x,x-sd*.7),-.18,-.18,C(0x5d5a52))
- }
+  // gravel shoulder falling from the asphalt edge to the ground
+  const e0=x-sd*.27,e1=x+sd*1.5,u0=s*.4
+  if(sd>0)g.quad('gravel',pt(p,e0,.004),pt(p,e1,-.42),pt(n,e1,-.42),pt(n,e0,.004),null,.75,.8,0,u0)
+  else g.quad('gravel',pt(p,e1,-.42),pt(p,e0,.004),pt(n,e0,.004),pt(n,e1,-.42),null,.75,.8,0,u0)
+  // rails where the ground falls away and around the outside of every real bend
+  if(h<f.y-1.6||(Math.abs(p.bend)>.006&&sd*p.bend<0))guardrail(g,s,p,n,x+sd*.45,sd)
+   }
 }
+// Galvanised W-beam: two corrugations facing the road, on timber posts with block-outs.
+const WBEAM=[[.44,.035],[.49,0],[.545,0],[.6,.075],[.655,0],[.71,0],[.76,.035]]
+const ZINC=[.52,.6,.74,.46,.78,.66]
 function guardrail(g,s,p,n,x,sd){
- g.strip('metal',p,n,x-.06,x+.06,.76,.76,COL.steel)
- g.wall('metal',sd>0?p:n,sd>0?n:p,x,.42,.76,COL.steel)
- if(s%4===0)g.box('paint',pt(p,x+sd*.12,-.25),.15,1,.15,p.yaw,COL.pole)
- if(s%16===0)g.box('glow',pt(p,x+sd*.02,.66),.03,.08,.12,p.yaw,C(sd>0?0xffffff:0xffb020))
+ const t=.93+.07*Math.sin(s*1.7)
+ for(let k=0;k<6;k++){
+  const [h1,d1]=WBEAM[k],[h2,d2]=WBEAM[k+1],v=ZINC[k]*t,c=[v,v*1.01,v*1.02]
+  g.quad('zinc',pt(p,x+sd*d1,h1),pt(n,x+sd*d1,h1),pt(n,x+sd*d2,h2),pt(p,x+sd*d2,h2),c)
+ }
+ if(s%4===0){
+  g.box('paint',pt(p,x+sd*.27,-.6),.16,1.42,.15,p.yaw,C(0x5d4f42))
+  g.box('paint',pt(p,x+sd*.14,.43),.15,.34,.13,p.yaw,C(0x6a5a4b))
+ }
+ if(s%16===0)g.box('glow',pt(p,x-sd*.01,.58),.02,.07,.1,p.yaw,C(sd>0?0xffffff:0xffb020))
 }
 
 // ---------- city ----------
@@ -227,8 +242,17 @@ function streetLight(g,p,x,sd,double=false,s=null){
  }
 }
 function tree(g,x,y,z,kind,Hh,random){
- const w=Hh*[.5,.72,.6,1.1,1.6,.55][kind],ang=random()*Math.PI,f=.7+random()*.4,col=[f,f,f]
- g.plane('leaf'+kind,[x,y-.3,z],w,Hh,ang,col);g.plane('leaf'+kind,[x,y-.3,z],w*.94,Hh,ang+Math.PI/2,col)
+ if(kind===4)y-=Hh*.14 // the shrub cards have a soft base: bed it in the soil
+ const w=Hh*[.5,.72,.6,1.1,1.6,.55,.6,.56,.74][kind],ang=random()*Math.PI,f=.7+random()*.4,col=[f,f,f]
+ g.plane('leaf'+kind,[x,y-.3,z],w,Hh,ang,col);if(kind>5){for(const o of [1,2])g.plane('leaf'+kind,[x,y-.3,z],w*(1-o*.04),Hh,ang+o*Math.PI/3*1.04,col)}else g.plane('leaf'+kind,[x,y-.3,z],w*.94,Hh,ang+Math.PI/2,col)
+}
+// grass along the verge: low cards, only over soil, thinning away from the road
+function verge(g,s,p,x0,sd,random,n=3){
+ for(let k=0;k<n;k++){
+  const off=x0+sd*(.3+Math.pow(random(),1.6)*11),q=s+random()*2,f=frame(q),x=f.x+off*f.cos,z=f.z+off*f.sin,y=height(x,z,true)
+  if(y<SEA+.6||Math.abs(y-p.y)>7||probe.d<1.1)continue
+  const h=.28+random()*.42,c=.7+random()*.5;g.plane('leaf9',[x,y-.05,z],h*3.4,h,random()*Math.PI,[c,c,c*(.8+random()*.2)])
+ }
 }
 function signal(g,p,x,lanesX,sd){
  // mast arm signal on the near-right corner, one head per lane
@@ -254,7 +278,7 @@ function urbanFeatures(g,a,b,kind,piece,random){
     for(let t=0;t<len;t+=4){const u=frame(s+8),cx=x0+sd*(t+2);g.box('road',pt(u,cx,-.02),4.2,.02,16,u.yaw,null,[1,4])}
    }
    for(const ds of [-1,17]){const z=frame(s+ds);for(let x=L-.5;x<R+.5;x+=1.1)g.box('zebra',pt(z,x+.3,.013),.55,.006,3,z.yaw)}
-   const st=frame(s-2.5);g.strip('paint',st,frame(s-2),L,R,.014,.014,COL.white)
+   const st=frame(s-2.5);g.strip('line',st,frame(s-2),L,R,.014,.014,COL.white)
    const sp=frame(s-1);sp._s=s-1
    const lx=[];for(let k=Math.ceil(lo);k<=Math.floor(hi);k++)lx.push(k*LANE)
    signal(g,sp,R+2.2,lx,1)
@@ -428,7 +452,8 @@ function highwayFeatures(g,a,b,random,j){
    if(random()>.55)continue
    const off=sd>0?R+9+random()*70:L-(lanesN*LANE+12)-random()*70,x=p.x+off*p.cos,z=p.z+off*p.sin,y=height(x,z,false)
    if(y<SEA+.5||Math.abs(y-p.y)>40)continue
-   tree(g,x,y,z,[0,1,5,3][Math.floor(random()*4)],9+random()*14,random)
+   if(probe.d<5)continue
+   tree(g,x,y,z,[0,1,6,7,5,8][Math.floor(random()*6)],9+random()*14,random)
   }
  }
  // overhead sign gantry, every 640 m
@@ -462,18 +487,19 @@ function mountainFeatures(g,a,b,piece,random){
   // chevrons on the outside of tight bends
   if(s%14===0&&Math.abs(p.bend)>.009){const sd=p.bend>0?-1:1,x=sd>0?R+2.4:L-2.4;g.box('paint',pt(p,x,0),.09,1.9,.09,p.yaw,COL.pole);g.plane(sd>0?'chevron':'chevronL',pt(p,x-sd*.05,1.1),.9,1.1,p.yaw+Math.PI)}
   // forest on the slopes
+  for(const sd of [1,-1])verge(g,s,p,sd>0?R+2.6:L-2.6,sd,random,6)
   if(s%4===0)for(const sd of [1,-1]){
-   for(let k=0;k<2;k++){
+   for(let k=0;k<4;k++){
     if(random()>.62)continue
-    const off=sd>0?R+5+random()*90:L-5-random()*90,x=p.x+off*p.cos,z=p.z+off*p.sin,y=height(x,z,false)
-    if(y<SEA+.5)continue
-    // skip spots on the road's own corridor (switchback legs)
-    if(Math.abs(y-p.y)<2.5&&Math.abs(off)<14)continue
-    tree(g,x,y,z,[0,1,5,3,0][Math.floor(random()*5)],10+random()*16,random)
+    const off=sd>0?R+5+Math.pow(random(),1.25)*95:L-5-Math.pow(random(),1.25)*95,x=p.x+off*p.cos,z=p.z+off*p.sin,y=height(x,z,false)
+    if(y<SEA+.5||probe.d<4.5)continue // never on the road, including the other legs of a switchback
+    // stands of one species, with a few tall spires over younger trees
+    const stand=Math.sin(x*.013)+Math.sin(z*.011+x*.004),r=random(),kind=stand>.5?[6,7,0][Math.floor(r*3)]:stand<-.7?[5,0,6][Math.floor(r*3)]:[0,6,8,7,5][Math.floor(r*5)]
+    tree(g,x,y,z,kind,kind>5?(random()<.3?5+random()*5:11+random()*12):13+random()*14,random)
    }
-   if(random()<.25){const off=sd>0?R+3.5+random()*3:L-3.5-random()*3,x=p.x+off*p.cos,z=p.z+off*p.sin,y=height(x,z,false);if(Math.abs(y-p.y)<4)tree(g,x,y,z,4,1.4+random()*2,random)}
+   if(random()<.25){const off=sd>0?R+3.5+random()*3:L-3.5-random()*3,x=p.x+off*p.cos,z=p.z+off*p.sin,y=height(x,z,false);if(Math.abs(y-p.y)<4&&probe.d>1.5)tree(g,x,y,z,4,1.4+random()*2,random)}
   }
-  if(s%180===90){const x=R+2.6;g.box('paint',pt(p,x,0),.08,2.2,.08,p.yaw,COL.pole);g.plane('speed',pt(frame(s-.1),x,1.35),.75,.95,p.yaw+Math.PI)}
+  if(s%180===90){const x=R+2.6;g.box('paint',pt(p,x,0),.08,2.2,.08,p.yaw,COL.pole);g.plane('speed',pt(frame(s-.1),x,1.35),.75,.95,p.yaw)}
  }
  // overlook: a paved lay-by with a stone wall on the outside of the bend, at the piece's midpoint
  if(piece.flags.includes('O')){

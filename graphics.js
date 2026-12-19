@@ -1,5 +1,5 @@
-import {RoadView} from './roadview.js?v=11'
-import {World} from './world.js?v=11'
+import {RoadView} from './roadview.js?v=12'
+import {World} from './world.js?v=12'
 
 // Redline Nine always runs the full 3D renderer. Nothing here swaps to the 2D Compatibility view on
 // its own: not for software GL, slow frames or a dark frame. The 2D view is used only when

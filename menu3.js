@@ -6,8 +6,8 @@
 import {specs} from './power.js?v=10'
 import {profile,commit,onChange} from './profile.js?v=9'
 import {challenges,claimChallenge,levelProgress,masteryLevel,masteryProgress,onEconomy,ACHIEVEMENTS} from './economy.js?v=1'
-import {book,fmt,speed} from './garage.js?v=12'
-import {CONDITIONS,conditionOf} from './atmos.js?v=2'
+import {book,fmt,speed} from './garage.js?v=13'
+import {CONDITIONS,conditionOf} from './atmos.js?v=3'
 const $=id=>document.getElementById(id)
 const ESC=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const ago=t=>{const s=(Date.now()-t)/1000;return s<90?'just now':s<5400?Math.round(s/60)+' min ago':s<129600?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'}

@@ -9,6 +9,7 @@ import {UnrealBloomPass} from './lib/addons/postprocessing/UnrealBloomPass.js'
 import {OutputPass} from './lib/addons/postprocessing/OutputPass.js'
 import {SMAAPass} from './lib/addons/postprocessing/SMAAPass.js'
 import {GTAOPass} from './lib/addons/postprocessing/GTAOPass.js'
+import {ssr} from './golden.js?v=1'
 import {Pass,FullScreenQuad} from './lib/addons/postprocessing/Pass.js'
 
 export const MASK_LAYER=7     // player car is drawn into the motion-blur mask on this layer
@@ -17,6 +18,27 @@ export const MASK_LAYER=7     // player car is drawn into the motion-blur mask o
 class DepthTap extends Pass{
  constructor(){super();this.needsSwap=false;this.depth=null}
  render(r,w,read){this.depth=read.depthTexture}
+}
+
+// Keeps a half-size, mip-mapped copy of the HDR scene with linear depth in alpha. The wet road traces
+// its reflections through it on the next frame (golden.js SSR).
+class History extends Pass{
+ constructor(tap,w,h){
+  super();this.tap=tap;this.needsSwap=false
+  this.rt=new T.WebGLRenderTarget(Math.max(1,w>>1),Math.max(1,h>>1),{type:T.HalfFloatType,depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+  this.material=new T.ShaderMaterial({uniforms:{tDiffuse:{value:null},tDepth:{value:null},uN:{value:.1},uF:{value:9000}},depthTest:false,depthWrite:false,
+   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:`uniform sampler2D tDiffuse,tDepth;uniform float uN,uF;varying vec2 vUv;
+   void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;if(any(isnan(c))||any(isinf(c)))c=vec3(0.);
+    float z=texture2D(tDepth,vUv).x*2.-1.;gl_FragColor=vec4(clamp(c,vec3(0.),vec3(24.)),2.*uN*uF/(uF+uN-z*(uF-uN)));}`})
+  this.quad=new FullScreenQuad(this.material)
+ }
+ setSize(w,h){this.rt.setSize(Math.max(1,w>>1),Math.max(1,h>>1))}
+ render(r,w,read){
+  const u=this.material.uniforms;u.tDiffuse.value=read.texture;u.tDepth.value=this.tap.depth;u.uN.value=this.cam.near;u.uF.value=this.cam.far
+  r.setRenderTarget(this.rt);this.quad.render(r)
+ }
+ dispose(){this.rt.dispose();this.material.dispose();this.quad.dispose()}
 }
 
 // Reprojection motion blur from camera movement. The player car is masked out (it moves with
@@ -127,6 +149,7 @@ export class Post{
   c.setPixelRatio(1)
   c.addPass(new RenderPass(scene,camera))
   this.tap=new DepthTap();c.addPass(this.tap)
+  if(preset.ssr){this.history=new History(this.tap,size.x,size.y);this.history.cam=camera;this.history.enabled=false;c.addPass(this.history)}
   this.sanitize=new ShaderStage(Sanitize);c.addPass(this.sanitize)
   if(preset.gtao){
    this.gtao=new SceneAO(scene,camera,size.x,size.y)
@@ -188,8 +211,15 @@ export class Post{
    }
   }
   if(this.preset.grain)this.finish.material.uniforms.uSeed.value=(this.finish.material.uniforms.uSeed.value+1)%97
+  // reflections: only while the road is wet, and never from a frame taken before a camera cut
+  if(this.history){
+   const jump=!this.hasPrev||!this.histPos||this.histPos.distanceToSquared(cam.position)>18*18
+   ssr.uSSR.value=this.wet&&this.history.enabled&&!jump?1:0
+   ssr.tHist.value=this.history.rt.texture;ssr.uHistVP.value.copy(this.prevVP);ssr.uFrame.value=(ssr.uFrame.value+1)%64
+   this.history.enabled=!!this.wet;this.histPos=(this.histPos??new T.Vector3()).copy(cam.position)
+  }else ssr.uSSR.value=0
   this.composer.render(dt)
   this.prevVP.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);this.hasPrev=true
  }
- dispose(){this.composer.dispose();this.maskRT?.dispose();this.gtao?.dispose();this.blank?.dispose()}
+ dispose(){ssr.uSSR.value=0;this.history?.dispose();this.composer.dispose();this.maskRT?.dispose();this.gtao?.dispose();this.blank?.dispose()}
 }

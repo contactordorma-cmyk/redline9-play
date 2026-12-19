@@ -5,7 +5,7 @@
 import * as T from './lib/three.module.min.js'
 import {GLTFLoader} from './lib/GLTFLoader.js'
 import {MeshoptDecoder} from './lib/meshopt_decoder.module.js'
-import {playerModel} from './cars.js?v=11'
+import {playerModel} from './cars.js?v=12'
 import {look} from './paint.js?v=2'
 import {specs,benchmark,meters} from './power.js?v=10'
 import {profile,commit,spend,owns,parts,tuned,WATCHES,WEAR,CHARACTERS,equipped,watch,character} from './profile.js?v=9'

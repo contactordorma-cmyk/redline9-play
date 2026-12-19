@@ -1,17 +1,17 @@
 import {specs} from './power.js?v=10'
-import {garage,defaults,store,read,book,log,fmt,speed} from './garage.js?v=12'
+import {garage,defaults,store,read,book,log,fmt,speed} from './garage.js?v=13'
 import {Drive,mult} from './drive.js?v=10'
 import {AudioMotor} from './sound.js?v=13'
-import {installDebugHud} from './debug-hud.js?v=2'
-import {Graphics} from './graphics.js?v=11'
-import {HUD} from './display.js?v=11'
-import {loadInterior} from './cabin.js?v=11'
+import {installDebugHud} from './debug-hud.js?v=3'
+import {Graphics} from './graphics.js?v=12'
+import {HUD} from './display.js?v=12'
+import {loadInterior} from './cabin.js?v=12'
 import {profile,commit,inverse,onChange,saveInfo} from './profile.js?v=9'
 import {runTracker,onEconomy,levelProgress,setCarNames,grant,track,eventRecord,challenges} from './economy.js?v=1'
 import {ComboHUD,toast,celebrateUnlock} from './hud-combo.js?v=2'
 import {EVENT_BY,EventRun,reward,format,DIFFICULTY,MEDALS} from './events.js?v=2'
 import {Career} from './career.js?v=2'
-import {Workshop} from './workshop.js?v=3'
+import {Workshop} from './workshop.js?v=4'
 import {bindingEditor} from './controls.js?v=1'
 import {applyBuild} from './mods.js?v=3'
 import {getBuild} from './shop.js?v=2'
@@ -20,10 +20,10 @@ const $=id=>document.getElementById(id)
 const hud=new HUD($('hud'),$('cockpit')),sound=new AudioMotor()
 let state='menu',route=0,muted=false,drive,world,keys={},stamp=0,hide=0,timer=0,lastRead='',setting={...defaults,...read('settings',{})}
 const alias={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD',ShiftRight:'KeyE',ShiftLeft:'KeyQ'}
-import {CONDITIONS,conditionOf,legacyOf} from './atmos.js?v=2'
+import {CONDITIONS,conditionOf,legacyOf} from './atmos.js?v=3'
 import {thunder} from './thunder.js?v=1'
 import {TIERS} from './damage.js?v=1'
-import {initMenu} from './menu3.js?v=1'
+import {initMenu} from './menu3.js?v=2'
 let safe=false,keymap=inverse(),pad={},padPrev=[],photo=null,workshop=null
 Object.defineProperty(setting,'assist',{get:()=>profile.assist,enumerable:false})
 const fmtPC=n=>Math.floor(n).toLocaleString('en-US')

@@ -89,7 +89,7 @@ export function makeMaterials(tex){
  water:std({color:0x4991a0,metalness:.34,roughness:.33,side:T.DoubleSide}),stripe:basic({color:0x151820,transparent:true,opacity:.105,depthWrite:false}),
  }
  for(let k=0;k<4;k++)m['glass'+k]=std({map:decorate(painted(512,1024,(...a)=>facade(...a,k))),roughness:.31,metalness:.32})
- for(let k=0;k<6;k++)m['leaf'+k]=basic({map:tex.foliage?.[k]||painted(512,1024,k===2?palm:(...a)=>pine(...a,681+k)),side:T.DoubleSide,alphaTest:.31,vertexColors:true})
+ for(let k=0;k<Math.max(6,tex.foliage?.length||0);k++)m['leaf'+k]=basic({map:tex.foliage?.[k]||painted(512,1024,k===2?palm:(...a)=>pine(...a,681+k)),side:T.DoubleSide,alphaTest:.31,vertexColors:true})
  for(let k=0;k<2;k++){
  m['board'+k]=basic({map:painted(768,256,(...a)=>sign(...a,k)),side:T.DoubleSide})
  m['turn'+k]=basic({map:painted(128,156,(c,w,h)=>{c.fillStyle='#ffc82e';c.fillRect(0,0,w,h);c.fillStyle='#0c0d0f';c.beginPath();if(k){c.translate(w,0);c.scale(-1,1)}c.moveTo(8,3);c.lineTo(66,3);c.lineTo(124,78);c.lineTo(66,153);c.lineTo(8,153);c.lineTo(68,78);c.fill()}),side:T.DoubleSide})

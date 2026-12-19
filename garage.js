@@ -58,7 +58,7 @@ export function garage(s,stop){
   const selected=s.car;label()
   await loaded
   try{
-   const {Studio}=await import('./studio.js?v=11')
+   const {Studio}=await import('./studio.js?v=12')
    studio??=new Studio(stage,menuEl)
    await studio.select(selected)
    if(s.car!==selected||!want3D)return

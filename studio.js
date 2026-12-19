@@ -1,7 +1,7 @@
 import * as T from './lib/three.module.min.js'
 import {GLTFLoader} from './lib/GLTFLoader.js'
 import {MeshoptDecoder} from './lib/meshopt_decoder.module.js'
-import {playerModel} from './cars.js?v=11'
+import {playerModel} from './cars.js?v=12'
 import {specs} from './power.js?v=10'
 // Main-menu showroom: the selected car live in 3D behind the whole menu, on a dark gloss floor with its
 // reflection, a contact shadow, a pool of light and a slow light sweep across the paint. The canvas is
