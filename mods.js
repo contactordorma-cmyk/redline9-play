@@ -16,7 +16,7 @@ import {addHook} from './paint.js?v=2'
 import {buildWheel,buildBrake,WHEEL_FINISHES} from './wheels.js?v=1'
 import {applyWrap,installWraps,updateWraps} from './wraps.js?v=1'
 import {applyLivery,updateLivery} from './livery.js?v=1'
-import {FITMENT,normalize,limits} from './shop.js?v=1'
+import {FITMENT,normalize,limits} from './shop.js?v=2'
 import {bodyParts} from './catalog.js?v=1'
 import {specs} from './power.js?v=9'
 

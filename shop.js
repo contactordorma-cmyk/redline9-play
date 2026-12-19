@@ -93,7 +93,9 @@ function migrate(c,key){
 
 // ---------- Normalize: any stored build → a valid, clipping-safe build ----------
 export function normalize(c,key){
- if(!c||typeof c!=='object')return defaultBuild()
+ // A car with no saved build starts from the default, normalised like any other build
+ // (factory wheel sizes filled in), so normalize() is idempotent.
+ if(!c||typeof c!=='object')c=defaultBuild()
  const b=c.v===2?structuredClone(c):migrate(c,key)
  const d=defaultBuild()
  for(const k of Object.keys(d))if(b[k]===undefined)b[k]=structuredClone(d[k])

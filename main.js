@@ -11,10 +11,10 @@ import {runTracker,onEconomy,levelProgress,setCarNames,grant,track,eventRecord,c
 import {ComboHUD,toast,celebrateUnlock} from './hud-combo.js?v=1'
 import {EVENT_BY,EventRun,reward,format,DIFFICULTY,MEDALS} from './events.js?v=1'
 import {Career} from './career.js?v=1'
-import {Workshop} from './workshop.js?v=1'
+import {Workshop} from './workshop.js?v=2'
 import {bindingEditor} from './controls.js?v=1'
-import {applyBuild} from './mods.js?v=1'
-import {getBuild} from './shop.js?v=1'
+import {applyBuild} from './mods.js?v=2'
+import {getBuild} from './shop.js?v=2'
 import {Photo} from './photo.js?v=8'
 const $=id=>document.getElementById(id)
 const hud=new HUD($('hud'),$('cockpit')),sound=new AudioMotor()
