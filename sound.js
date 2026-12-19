@@ -14,9 +14,9 @@
 //
 // Public API (unchanged): start(id) · prepare(id) · ignition(id) · update(drive, enabled) · select(id)
 //                         fx(kind, data) · flyby(data) · one(key, gain, rate, offset)    + debug() for the HUD
-import {orders} from './orders.js?v=10'
-import {specs} from './power.js?v=9'
-import {clamp} from './drive.js?v=9'
+import {orders} from './orders.js?v=11'
+import {specs} from './power.js?v=10'
+import {clamp} from './drive.js?v=10'
 const bands=[6240,6960,7560,8280,7080]           // Porsche band WAVs (Tests/porsche-audio.sha256)
 const BUSES=['engine','exhaust','turbo','driveline','tyres','air','impacts','ui']
 let frameTC=0
@@ -91,7 +91,9 @@ export class AudioMotor{
   const lim=node('DynamicsCompressor',master);lim.threshold.value=C.master.limiter.thresholdDb;lim.ratio.value=20;lim.knee.value=0;lim.attack.value=.001;lim.release.value=C.master.limiter.release
   const cc=C.master.compressor,comp=node("DynamicsCompressor",lim);comp.threshold.value=cc.thresholdDb;comp.ratio.value=cc.ratio;comp.knee.value=cc.kneeDb;comp.attack.value=cc.attack;comp.release.value=cc.release
   const dc=filter(comp,'highpass',C.master.dcBlockHz,.707)
-  this.all=node("Gain",dc);this.all.gain.value=0
+  // TOTALED muffle: a low-pass that sits at Nyquist (an exact pass-through) except during the wreck.
+  this.muf=filter(dc,'lowpass',a.sampleRate/2,.5);this.mufOut=master
+  this.all=node("Gain",this.muf);this.all.gain.value=0
   // ---- camera perspective: overall low-pass (cabin) + cabin boom shelf ---------------------------
   const boom=filter(this.all,'lowshelf',150);boom.gain.value=0;this.boom=boom
   this.tone=filter(boom,"lowpass",14000)
@@ -481,6 +483,20 @@ export class AudioMotor{
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+peak);g.gain.exponentialRampToValueAtTime(.0001,t+duration)
   s.start(t);s.stop(t+duration+.02)
  }
+ // The world goes dull after a wreck (the impact itself stays sharp), with a faint ringing in the ears.
+ muffle(on){
+  const a=this.ac,f=this.muf?.frequency;if(!a||!f)return
+  const t=a.currentTime,ny=a.sampleRate/2
+  f.cancelScheduledValues(t);f.setValueAtTime(Math.min(ny,Math.max(40,f.value)),t)
+  if(on){
+   f.setValueAtTime(ny,t+.42);f.exponentialRampToValueAtTime(2400,t+.62);f.exponentialRampToValueAtTime(480,t+1.5)
+   if(this.live){
+    const o=a.createOscillator(),g=a.createGain();o.frequency.value=3650;g.gain.value=0;o.connect(g);g.connect(this.mufOut)
+    g.gain.setValueAtTime(0,t+.5);g.gain.linearRampToValueAtTime(.011,t+.9);g.gain.exponentialRampToValueAtTime(.0004,t+4.6)
+    o.start(t+.5);o.stop(t+4.7);o.onended=()=>{o.disconnect();g.disconnect()}
+   }
+  }else{f.exponentialRampToValueAtTime(ny*.98,t+.3);f.setValueAtTime(ny,t+.31)}
+ }
  fx(kind,data){
   let a=this.ac;if(!a||!this.live)return
   data=Number.isFinite(+data)||Array.isArray(data)?data:1
@@ -520,6 +536,11 @@ export class AudioMotor{
     t+=.39;for(const f of [84,112,166,226])pulse(f,f*.36,3.9,.38)
     pulse(990,54,3.1,1.17,true)
    }
+  }
+  if(kind==='warn'){
+   // dashboard warning chime when the car drops into the mechanical / critical tiers
+   const n=data>=5?3:2
+   for(let i=0;i<n;i++){pulse(1318,1310,.11,.16,false,0,'ui');pulse(2637,2630,.07,.05,false,0,'ui');t+=.17}
   }
   if(kind==='start'){pulse(73,168,.7,.23,false,0,'engine');pulse(980,110,.48,.47,true,0,'engine')}
   if(kind==='pop'){

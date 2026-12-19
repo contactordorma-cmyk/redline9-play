@@ -1,11 +1,11 @@
 import * as T from './lib/three.module.min.js'
 import {mergeGeometries} from './lib/BufferGeometryUtils.js'
-import {painted} from './scenery.js?v=7'
+import {painted} from './scenery.js?v=8'
 import {buildVehicle} from './fleet.js?v=7'
 import {fleet,lampPosition} from './fleet-spec.js?v=7'
-import {specs} from './power.js?v=9'
+import {specs} from './power.js?v=10'
 import {look,prepareRotors,upgrade} from './paint.js?v=2'
-import './hq.js?v=1'
+import './hq.js?v=2'
 function part(root,geometry,mat,x=0,y=0,z=0){
  const mesh=new T.Mesh(geometry,mat);root.add(mesh);mesh.position.set(x,y,z);return mesh
 }
@@ -175,7 +175,9 @@ export function playerModel(src,id=0){
  const spot=new T.SpotLight(0xfff6db,0,52,.41,.59,1.6)
  spot.position.set(0,.74,-2.14);spot.target.position.set(0,-.8,-16);root.add(spot,spot.target)
  const saved=[]
- function deform(d){
+ // Body damage: dents from each solid hit (drive.dents, sized by damage.js tiers) and, when TOTALED,
+ // the crumpled end. Always rebuilt from the original vertices, so dents never compound or drift.
+ function sculpt(d,total){
   if(!saved.length){
    root.updateWorldMatrix(true,true)
    const inverse=root.matrixWorld.clone().invert()
@@ -185,26 +187,40 @@ export function playerModel(src,id=0){
     const attr=o.geometry.attributes.position;saved.push({attr,original:attr.array.slice(),mat,inv:mat.clone().invert()})
    })
   }
-  const v=new T.Vector3(),side=d.impact.side,f=d.impact.front
+  const v=new T.Vector3(),side=d.impact?.side||1,f=d.impact?.front||1,dents=d.dents||[]
+  const hw=(d.spec?.width||1.95)*.5,hl=(d.spec?.length||4.6)*.5
   for(let {attr,original,mat,inv} of saved){
    for(let j=0;j<attr.count;j++){
     v.fromArray(original,3*j).applyMatrix4(mat)
-    let w=Math.min(1,Math.max(0,-v.z*f-1.14))*(.83+.19*v.x*side)
-    v.z+=f*w*(.53+.075*Math.sin(v.x*25+v.y*3));v.y+=w*(.16+.092*Math.cos(v.z*23+v.x*6))
-    v.x+=w*.094*Math.sin(v.y*8);v.applyMatrix4(inv);attr.setXYZ(j,v.x,v.y,v.z)
+    for(const k of dents){
+     const dx=v.x-k.side*hw*.82,dz=v.z+k.front*hl*.9,dy=v.y-.6,r2=(dx*dx+dz*dz*.6+dy*dy*.9)/1.1
+     if(r2<1){const w=(1-r2)*(1-r2)*k.k;v.x-=k.side*w*.75;v.z+=k.front*w*.7;v.y-=w*.16;v.x+=w*.16*Math.sin(v.z*29+v.y*11)}
+    }
+    if(total){
+     let w=Math.min(1,Math.max(0,-v.z*f-1.14))*(.83+.19*v.x*side)
+     v.z+=f*w*(.53+.075*Math.sin(v.x*25+v.y*3));v.y+=w*(.16+.092*Math.cos(v.z*23+v.x*6))
+     v.x+=w*.094*Math.sin(v.y*8)
+    }
+    v.applyMatrix4(inv);attr.setXYZ(j,v.x,v.y,v.z)
    }
    attr.needsUpdate=true
   }
  }
- let crashed=false
+ let shaped=0,owner=null
  shadow(root)
  const api={root,update,paint,body,ride:0,hq,calipers,spot}
  if(look.enabled)upgrade(api,S,wheels,rotors)
  function update(d){
  api.tick?.(d)
- if(d.total&&d.elapsed>=.32&&!crashed){deform(d);crashed=true}
- if(!d.total&&crashed){for(let a of saved){a.attr.array.set(a.original);a.attr.needsUpdate=true}crashed=false}
- spot.intensity=d.lights?215:0
+ const want=(d.dents?.length||0)+(d.total&&d.elapsed>=.32?100:0)
+ if(want!==shaped||d!==owner&&want){
+  if(want)sculpt(d,want>=100)
+  else{for(let a of saved){a.attr.array.set(a.original);a.attr.needsUpdate=true}}
+  shaped=want
+ }
+ owner=d
+ // a smashed headlamp flickers on a bad connection
+ spot.intensity=d.lights?215*(d.lampOut&&Math.sin(d.time*37)*Math.sin(d.time*5.3)>.42?.12:1):0
  if(head)head.emissiveIntensity=d.lights?3.1:1.25
  if(flap)flap.rotation.x=S.activeWing?(d.braking&&d.speed>14?.62:d.speed>58?-.02:.1):d.braking?.25:-.04
  torch.intensity=d.flash&&(id===1||gen2)?d.burst*(id===1?7:2.1):0

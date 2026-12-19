@@ -83,11 +83,11 @@
   },
 
   "rs": {
-   "_comment": "Porsche 911 GT3 RS, 4.0 L flat-six to 9,000 rpm (3 × rpm/60). The five legacy band WAVs (hash-locked) carry 6,000 rpm and up; hero stems carry idle to 6,000 rpm. Straight-cut gear whine scales with speed and torque; sharp ignition cuts on upshifts.",
+   "_comment": "Porsche 911 GT3 RS, 4.0 L flat-six to 9,000 rpm (3 × rpm/60). Phase 3: recorded GT3 RS stems carry the whole range, idle to the 9,000 rpm limiter (3,000-8,900 rpm cut from the Supercars67 / NEW CARS 2015 / Automotion Media GT3 RS recordings). The five legacy band WAVs (hash-locked, unchanged) only sound above 9,400 rpm or if the stems fail to load. Straight-cut gear whine scales with speed and torque; sharp ignition cuts on upshifts.",
    "enginePosition": "rear",
    "cabinBoomDb": 3,
    "crankGlue": 0.6,
-   "engine": {"source": "blend", "heroBand": [0, 6000], "crossfadeRpm": 600, "pitchRange": [0.5, 2.0], "heroTrimDb": 3.4, "legacyTrimDb": 0,
+   "engine": {"source": "blend", "heroBand": [0, 9400], "crossfadeRpm": 600, "pitchRange": [0.5, 2.0], "heroTrimDb": 3.4, "legacyTrimDb": 0,
               "_trim": "Band WAVs measure −11.1 dBFS RMS with a lower layer weight (≈1.11 vs ≈1.65 for pull layers at full load): +3.4 dB matches the hero loops to them at 6,000–6,600 rpm."},
    "gearWhine": {
     "_comment": "Mesh frequency = rpm/60 × teeth[gear-1]; final drive = wheel rev/s × ringTeeth. Level = baseGain × min(1, speed/fullSpeed) × (1 − torqueShare + torqueShare × |torque|).",

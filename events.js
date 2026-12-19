@@ -6,8 +6,8 @@
 //
 // An event wraps a normal Drive: main.js creates the Drive with the event's
 // route and traffic, then calls run.tick(drive, dt) every physics frame.
-import {Drive,frame} from './drive.js?v=9'
-import {specs,setup,motion,shift} from './power.js?v=9'
+import {Drive,frame} from './drive.js?v=10'
+import {specs,setup,motion,shift} from './power.js?v=10'
 
 export const DIFFICULTY=[
  {id:'rookie',name:'Rookie',mult:1,scale:1,rival:.84,gate:null},

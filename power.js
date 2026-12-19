@@ -19,12 +19,12 @@ specs[2].boost=1.67
 
 // Per-car behaviour that used to be keyed by array position.
 const extra={
- rs:{short:'911 GT3 RS',img:'rs',glb:'carrera',gen:1,revRate:4.2,pops:0,dvSound:'dv',look:{tail:2.34,lampY:.72,jet:.102,vapour:.103}},
+ rs:{short:'911 GT3 RS',img:'rs',glb:'gt3rs',gen:1,revRate:4.2,pops:0,dvSound:'dv',look:{tail:2.3,lampY:.885,lampX:.66,signalX:.76,jet:.075,jetY:.40,jetZ:2.33,vapour:.075}},
  svj:{short:'Aventador SVJ',img:'svj',glb:'svj',gen:1,revRate:4.5,pops:1,look:{tail:2.497,lampY:.78,jet:.367,vapour:.367}},
  gtr:{img:'gtr',glb:'gtr',gen:1,revRate:4.2,pops:1,dvSound:'flutter',look:{tail:2.497,lampY:.78,jet:.725,vapour:.725}},
  m5:{short:'M5 Competition',revRate:3.8,throttleRate:9,boostRate:8,boostMix:.72,look:{tail:2.521,lampY:.797,jet:.637,vapour:.628},synthV8:.1,cabinTone:2700},
  rcf:{short:'RC F Track',revRate:4.6,look:{tail:2.406,lampY:.782,jet:.658,vapour:.659},synthV8:.08},
- gt:{short:'Mustang GT',revRate:3.92,burnout:true,spinGain:.71,look:{tail:2.482,lampY:.67,jet:.636,vapour:.63},synthV8:.13},
+ gt:{short:'Mustang GT',revRate:3.92,burnout:true,spinGain:.71,look:{tail:2.482,lampY:.67,jet:.636,vapour:.63},synthV8:0},
  zr1x:{revRate:4.4,throttleRate:12,boostRate:9,boostMix:.78,look:{tail:2.36,lampY:.81,jet:.2,jetY:.44,jetZ:2.41,vapour:.2,quad:true},synthV8:.05,spinGain:.12},
  r8:{revRate:5.2,throttleRate:13,look:{tail:2.24,lampY:.81,jet:.62,jetY:.34,jetZ:2.27,vapour:.62},synthV8:0,limiterPop:.2},
  jesko:{revRate:5.6,throttleRate:14,boostRate:11,boostMix:.62,dvSound:'flutter',look:{tail:2.33,lampY:.76,jet:.06,jetY:.68,jetZ:2.38,vapour:.06,center:true},synthV8:.04,spinGain:.34}
@@ -80,36 +80,74 @@ function drift(d,dt,p,push,traction,assist,hb,steer){
  d.driftAngle=chase(a,target,rate,dt)
  if(Math.abs(d.driftAngle)<.004&&!target)d.driftAngle=0
 }
+// Free revving in neutral. Engine speed is integrated from torque, not eased toward a target:
+//   d(rpm)/dt = G * (T_engine - T_loss)          (normalised so peak wide-open torque = 1)
+// T_engine = torque curve x air the throttle lets through (choked at small openings, so part
+// throttle settles at a steady RPM) x boost (turbos barely spool unloaded) x fuel (cut at the limiter).
+// T_loss = friction (rising with RPM) + pumping (manifold vacuum at a closed throttle): the lift-off fall rate.
+// G comes from the car's revRate (light flywheels rev faster), so tuning parts still change it.
+// The idle valve opens below idle, so a sharp lift dips under idle and recovers, as real engines do.
+export function freeRev(d,dt,p,tt=!!p.boost,sv=p.key==='svj'){
+ const r=Math.max(0,d.rpm/p.limit),G=(p.freeUp||p.revRate*2350)/.81
+ const tq=x=>{const i=Math.min(8,Math.floor(x*9));return p.curve[i]+(p.curve[i+1]-p.curve[i])*clamp(x*9-i)}
+ // Idle valve: holds the idle speed (raised by the start-up flare), opening further the lower the RPM drops.
+ const boost=tt?p.boostMix+(1-p.boostMix)*(.45+.55*d.boost):1,fuel=d.cut>0?0:1
+ const r0=p.idle/p.limit,base=(.24+.3*r0*r0)/(tq(r0)*(tt?p.boostMix+(1-p.boostMix)*.45:1)+.16)
+ const idle=p.idle+(d.ignition>.07?970*Math.sin(d.ignition*Math.PI):0)
+ const air=Math.min(1,Math.max(1.08*d.throttle**1.7/Math.max(r,.08),clamp(base+(idle-d.rpm)/250)))
+ const T=tq(r)*air*boost*fuel,loss=.08+.3*r*r+.16*(1-air)
+ d.rpm=clamp(d.rpm+G*(T-loss)*dt+Math.sin(d.time*24)*2.5*(1-d.throttle),p.idle*.72,p.limit+90)
+ // Fuel-cut limiter: a short cut, the engine falls on its own losses, fuel returns. Repeats while held.
+ d.limiter=d.throttle>.3&&(d.rpm>=p.limit-40||d.cut>0&&d.rpm>p.limit-480)
+ if(d.rpm>=p.limit&&!d.cut){
+  d.cut=.045+Math.random()*.02;d.emit('cut')
+  if((sv||p.gen>1)&&Math.random()<(sv?.26:p.limiterPop)*.6)pop(d,sv?.53:.32)
+ }
+}
 export function motion(d,dt,key,slope){
  const p=d.spec,sv=p.key==='svj',tt=!!p.boost,v=d.speed,u=v/80,steer=key.Axis!=null&&Math.abs(key.Axis)>.08?clamp(key.Axis,-1,1):+!!key.KeyD-!!key.KeyA,brake=!!key.KeyS,gas=!!key.KeyW
  d.lineLock=p.burnout&&!!key.KeyH&&v<2&&!d.reverse&&!brake&&d.gear===1
  const hb=d.handbrake=!!key.Handbrake&&!d.showroom&&!d.reverse
- d.free=!!(key.Rev||d.showroom&&key.Space)&&!d.lineLock;d.braking=brake||d.lineLock||hb&&v>.5;d.launch=brake&&gas&&v<.9&&!d.reverse
- const open=d.free||gas&&(!brake||d.launch),top=d.reverse?15:d.tops[d.gear]
+ // Neutral (clutch in): the showroom engine always, or the Rev key at a stop. key.Throttle (0..1) is an
+ // analog pedal from the garage slider or a controller trigger; without it Rev/Space is a full-throttle blip.
+ d.free=!!(key.Rev||d.showroom)&&!d.lineLock;d.braking=brake||d.lineLock||hb&&v>.5;d.launch=brake&&gas&&v<.9&&!d.reverse
+ const want=d.free?(key.Throttle!=null?clamp(+key.Throttle||0):key.Rev||key.Space?1:0):0
+ const open=d.free?want>.04:gas&&(!brake||d.launch),top=d.reverse?15:d.tops[d.gear],topKph=p.top*(d.fx?d.fx.top:1)
  for(const f of ['cut','shiftTime','flash','lock','cool','ignition'])d[f]=Math.max(0,d[f]-dt)
  d.hurt=Math.max(0,d.hurt-dt*1.65);d.jolt*=Math.exp(-dt*5.7)
  if(d.gas&&!open){
   if(tt&&d.boost>.25&&d.rpm>2900)d.emit(p.dvSound,d.boost)
   if(p.pops&&d.rpm>p.limit*(p.popAt||.66))pop(d,.85)
  }
- d.gas=open;d.throttle=chase(d.throttle,+open,open?p.throttleRate:15,dt)
- d.steer=chase(d.steer,steer,(steer?7.7:12.4)*p.steering/(1+u*.32),dt)
+ d.gas=open;{const aim=d.free?want:+open;d.throttle=chase(d.throttle,aim,aim>d.throttle?p.throttleRate:15,dt)}
+ // Damage (damage.js tiers via d.fx): a bent corner pulls the car toward that side at speed.
+ const fx=d.fx,pull=fx&&fx.pull&&!d.free?fx.pull*(d.pullSide||0)*clamp(v/14):0
+ d.steer=chase(d.steer,clamp(steer+pull,-1,1),(steer?7.7:12.4)*p.steering/(1+u*.32),dt)
  let rpm=v/top*p.limit,slip=(d.gear===1&&!d.reverse)?p.launch*.87:1480
  let target=d.lineLock&&gas?p.limit*.945:d.launch?p.launch:d.free?p.limit*1.047:Math.max(p.idle+Math.sin(d.time*24)*17,rpm+d.slip*p.limit*.23,d.throttle*slip)
  if(d.launch)target+=83*Math.sin(d.time*47)
  if(d.ignition>.07&&!open)target+=970*Math.sin(d.ignition*Math.PI)
  const prog=d.shiftTime/p.shift
  if(prog)target+= (d.shiftRPM-target)*prog**(d.shifting>0?1.6:3)+ (d.shifting<0?Math.sin(Math.PI*prog)*480:0)
- d.rpm=clamp(chase(d.rpm,target,d.free||d.lineLock?p.revRate:prog?42:23,dt),p.idle-26,p.limit)
- d.limiter=!!(open&&!prog&&!d.launch&&(d.rpm>=p.limit-55||(v>=top-.05&&!d.free)||d.free&&d.limiter&&d.rpm>p.limit-410))
+ if(d.free&&!prog)freeRev(d,dt,p,tt,sv)
+ else{
+ d.rpm=clamp(chase(d.rpm,target,d.lineLock?p.revRate:prog?42:23,dt),p.idle-26,p.limit)
+ d.limiter=!!(open&&!prog&&!d.launch&&(d.rpm>=p.limit-55||(v>=top-.05&&!d.free)))
  if(d.limiter){
   if(!d.cut){d.cut=.105;d.emit('cut');if((sv||p.gen>1)&&Math.random()<(sv?.26:p.limiterPop))pop(d,sv?.53:.32)}
   d.rpm=p.limit-324*Math.sin(Math.PI*d.cut/.105)**2
  }
+ }
  const r=d.rpm/p.limit
  if(tt)d.boost=chase(d.boost,d.throttle*clamp((r-.2)*2.25)*(d.free?.24:d.launch?.85:prog?.68:1),open?p.boostRate:9,dt)
  const idx=Math.min(8,Math.floor(r*9)),torque=p.nm*(p.curve[idx]+(p.curve[idx+1]-p.curve[idx])*(r*9-idx))
- const push=torque*p.ratio[d.gear-1]*p.final*.91/p.mass/p.wheel*(tt?p.boostMix+(1-p.boostMix)*d.boost:1)
+ let push=torque*p.ratio[d.gear-1]*p.final*.91/p.mass/p.wheel*(tt?p.boostMix+(1-p.boostMix)*d.boost:1)
+ // Mechanical damage: lost power, and misfires (a short fuel cut with a backfire) from the mechanical tier on.
+ if(fx){
+  push*=fx.power
+  if(fx.misfire&&open&&!d.free&&!prog&&!d.cut&&d.rpm>p.idle*1.4&&Math.random()<fx.misfire*dt*2.4){d.cut=.1;d.misfire=.1;d.emit('cut');if(Math.random()<.3)pop(d,.38)}
+  if(d.misfire>0){d.misfire-=dt;push*=.22}
+ }
  // Rear axle normal load increases under power. Line lock holds the front brakes.
  const rwd=p.drive==='RWD'&&p.gen>1,weight=1-p.front+clamp(d.surge,-10,10)*.506/(9.81*p.base)
  const traction=(rwd?p.grip*clamp(weight/.595,.72,1.09):p.grip)*(1-.15*Math.abs(d.roll)*20)*(d.offroad?.56:1)*(1-d.damage*.0017)
@@ -120,11 +158,11 @@ export function motion(d,dt,key,slope){
  d.slip=chase(d.slip,demand,demand>d.slip?7:5,dt)
  drift(d,dt,p,push,traction,assist,hb,steer)
  d.smoke=chase(d.smoke,Math.max(clamp((d.slip-.26)*1.6),clamp((Math.abs(d.driftAngle)-.12)*2.4)*clamp(v/12)),spinDemand>.3||d.driftAngle?3.3:1.9,dt)
- let acc=hb&&v>.3&&!brake?-p.stop*.38:brake?-p.stop*(d.offroad?.52:1):d.free||prog>.16?0:Math.min(traction,push*d.throttle)*(1-d.slip*.1)*(1-.8*clamp((v*3.6-p.top+2)/8))
+ let acc=hb&&v>.3&&!brake?-p.stop*.38:brake?-p.stop*(d.offroad?.52:1):d.free||prog>.16?0:Math.min(traction,push*d.throttle)*(1-d.slip*.1)*(1-.8*clamp((v*3.6-topKph+2)/8))
  if(!brake&&!hb)acc*=1-.1*d.tcCut*(1-clamp(Math.abs(d.driftAngle)*3))
  acc-=Math.abs(Math.sin(d.driftAngle))*(2.2+v*.045)
  acc-=.159+v*v*p.drag+(!open&&!d.free?r*1.48:0)+Math.sin(slope)*9.81*(d.reverse?-1:1)+(d.offroad?2.2+v*.06:0)
- d.speed=d.showroom||v<.085&&(!open||d.free)&&!d.lineLock?0:d.lineLock?Math.max(0,v-p.stop*dt):clamp(v+dt*acc,0,Math.min(top,p.top/3.6))
+ d.speed=d.showroom||v<.085&&(!open||d.free)&&!d.lineLock?0:d.lineLock?Math.max(0,v-p.stop*dt):clamp(v+dt*acc,0,Math.min(top,topKph/3.6))
  d.surge=chase(d.surge,clamp((d.speed-v)/dt,-15,12),10,dt)
  if(d.settings.automatic&&!d.lineLock&&!d.free&&!prog&&!d.reverse){
   if(r>.966&&gas)d.shift(1)

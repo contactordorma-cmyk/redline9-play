@@ -1,4 +1,4 @@
-import {specs} from './power.js?v=9'
+import {specs} from './power.js?v=10'
 const $=id=>document.getElementById(id),make=()=>[0,0,0,0,1,0,0]
 export const defaults={density:1,automatic:false,quality:1,metric:false,counter:false,car:0,tod:0,weather:0}
 export function read(key,def){
@@ -46,39 +46,55 @@ export function recordScreen(s,compare){
  $('board').showModal()
 }
 export function garage(s,stop){
- const stage=$('stage'),hero=$('hero'),pics=[]
- let angle=4,active=false,last,cur=0,studio,live=false,frame=0
- const toggle=$('orbit')
- function flat(){
-  live=false;stage.classList.remove('live');toggle.textContent='3D view';toggle.setAttribute('aria-pressed','false')
- }
- toggle.onclick=async()=>{
-  if(live){flat();return}
-  toggle.disabled=true;toggle.textContent='Loading…'
-  const selected=s.car
+ const stage=$('stage'),hero=$('hero'),pics=[],menuEl=$('menu')
+ let angle=4,active=false,last,cur=0,studio,live=false,want3D=!/[?&]photos=1(&|$)/.test(location.search),idleAt=0,motorD=null,loopOn=false,drawn=0
+ const toggle=$('orbit'),still=matchMedia('(prefers-reduced-motion: reduce)')
+ const label=()=>{toggle.textContent=want3D?(live?'Live 3D':'Loading 3D…'):'Photos';toggle.setAttribute('aria-pressed',String(want3D))}
+ function flat(){live=false;stage.classList.remove('live');menuEl.classList.remove('live');label()}
+ // The live showroom is the default; the button switches to the studio photographs and back.
+ // Start the live showroom only once the page has loaded, so the menu (with its photo) appears first.
+ const loaded=new Promise(r=>document.readyState==='complete'?r():addEventListener('load',()=>setTimeout(r,150),{once:true}))
+ async function go3D(){
+  const selected=s.car;label()
+  await loaded
   try{
-   const {Studio}=await import('./studio.js?v=10')
-   studio??=new Studio(stage)
+   const {Studio}=await import('./studio.js?v=11')
+   studio??=new Studio(stage,menuEl)
    await studio.select(selected)
-   if(s.car!==selected){flat();return}
-   studio.draw(angle);stage.classList.add('live');live=true
-   toggle.textContent='Studio view';toggle.setAttribute('aria-pressed','true')
-  }catch{flat();toggle.textContent='3D unavailable'}
-  finally{toggle.disabled=false}
+   if(s.car!==selected||!want3D)return
+   live=true;stage.classList.add('live');menuEl.classList.add('live');label();studio.draw(angle);startLoop()
+  }catch(e){console.warn('Menu 3D unavailable',e);want3D=false;flat();toggle.textContent='3D unavailable'}
  }
+ // ~30 fps while the menu is on screen; idle for two and a half seconds and the car turns slowly.
+ function startLoop(){
+  if(loopOn)return;loopOn=true;let prev=performance.now()
+  const step=now=>{
+   if(!live){loopOn=false;return}
+   const dt=Math.min(.1,(now-prev)/1000);prev=now
+   const shown=document.body.classList.contains('home')&&!document.querySelector('dialog[open]')
+   if(shown){
+    if(!active&&!still.matches&&now-idleAt>2500)angle+=dt*.5
+    if(now-drawn>31){drawn=now;studio.draw(angle,motorD);stage.setAttribute('aria-valuenow',Math.round(((angle%24)+24)%24*15))}
+   }
+   requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+ }
+ toggle.onclick=()=>{want3D=!want3D;if(want3D)go3D();else{flat();show()}}
  function show(){
   let index=(Math.round(angle)%24+24)%24
   const url=specs[s.car].key+'/a'+index+'.webp?v=10'
   stage.setAttribute('aria-valuenow',index*15)
-  if(live&&!frame)frame=requestAnimationFrame(()=>{frame=0;if(live)studio.draw(angle)})
+  if(live)return
   if(hero.getAttribute('src')!==url)hero.src=$('reflection').src=url
  }
  function pick(i){
-  stop();flat();s.car=i;angle=4;cur=i;store('settings',s)
+  stop();s.car=i;angle=4;cur=i;store('settings',s)
+  if(want3D){if(live&&studio?.assets.has(i))studio.select(i);else{flat();go3D()}}
   const p=specs[i]
   $('make').innerHTML='<i></i>'+p.badge
   $('vehicle').innerHTML=p.title+' <em>'+p.series+'</em>'
-  $('menu').className=p.key
+  $('menu').className=p.key+(live?' live':'')
   $('specs').innerHTML='<span>'+p.tag+'</span><span>'+p.tune+'</span>'
   $('figures').innerHTML=[[p.hp,'HP'],[p.nm,'NM'],[p.sprint+'s','0–100 KM/H'],[Math.round(p.top*(s.metric?1:.621371)),s.metric?'KM/H':'MPH']].map(a=>'<div><b>'+a[0]+'</b><span>'+a[1]+'</span></div>').join('')
   document.querySelector('.garage .overline span').textContent=String(i+1).padStart(2,'0')+' / '+String(specs.length).padStart(2,'0')
@@ -103,15 +119,14 @@ export function garage(s,stop){
  const effects=$('vapour').getContext('2d')
  pick.motor=d=>{
   const c=effects;c.clearRect(0,0,912,510)
-  const el=live?$('studio3d'):hero
-  hero.style.translate='';if($('studio3d'))$('studio3d').style.translate=''
-  if(!d){if(live)studio.draw(angle);return}
+  const el=live?$('studioBg'):hero
+  hero.style.translate='';if($('studioBg'))$('studioBg').style.translate=''
+  motorD=d||null
+  if(!d)return
   const t=d.time,r=d.rpm/d.spec.limit
   el.style.translate='0 '+((.32+r*.41+d.ignition*1.47)*Math.sin(2*Math.PI*t*15.1)).toFixed(3)+'px'
   const k=(live?angle:Math.round(angle))*Math.PI/12,vis=-Math.cos(k)
   if(vis<.34)return
-  if(live&&d.flash>0)studio.draw(angle,d)
-  else if(live&&studio.fired)studio.draw(angle)
   const scale=live?168:151,arm=d.spec.length*.5,cam=live?9.3:9.6
   for(let side of [-1,1]){
    const lateral=side*d.spec.look.vapour,dist=arm*vis+lateral*Math.sin(k)
@@ -134,10 +149,10 @@ export function garage(s,stop){
    }
   }
  }
- stage.onpointerdown=e=>{last=e.clientX;active=true;stage.setPointerCapture(e.pointerId)}
- stage.onpointermove=e=>{if(!active)return;angle+=(e.clientX-last)*30/stage.clientWidth;last=e.clientX;show()}
- stage.onpointerup=stage.onlostpointercapture=()=>active=false
- stage.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.stopPropagation();e.preventDefault();angle+=e.key==='ArrowLeft'?-1:1;show()}}
+ stage.onpointerdown=e=>{last=e.clientX;active=true;idleAt=performance.now();stage.setPointerCapture(e.pointerId)}
+ stage.onpointermove=e=>{if(!active)return;angle+=(e.clientX-last)*30/stage.clientWidth;last=e.clientX;idleAt=performance.now();show()}
+ stage.onpointerup=stage.onlostpointercapture=()=>{active=false;idleAt=performance.now()}
+ stage.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.stopPropagation();e.preventDefault();angle+=e.key==='ArrowLeft'?-1:1;idleAt=performance.now();show()}}
  $('records').onclick=()=>recordScreen(s,false);$('compare').onclick=()=>recordScreen(s,true);$('leave').onclick=()=>$('board').close()
- pick(s.car);return pick
+ pick(s.car);label();return pick
 }

@@ -1135,75 +1135,6 @@
   "notes": "stationary rev blip; source master is clipped/limited (true peak > 0 dBFS); window accepted, flat tops not audible after processing"
  },
  {
-  "file": "rs/coast_5300.wav",
-  "car": "rs",
-  "role": "coast",
-  "loop": true,
-  "rpm": 5300,
-  "recordedRpm": 5300,
-  "durationSec": 0.61,
-  "peakDbfs": -10.33,
-  "rmsDbfs": -18.0,
-  "lufs": -19.0,
-  "seam": {
-   "corr": 0.784,
-   "jumpRatio": 0.02
-  },
-  "source": {
-   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 991 with Armytrix exhaust",
-   "t0": 81.2,
-   "t1": 83.1,
-   "license": "CARSMANIA, CC BY 3.0"
-  },
-  "notes": "source rpm 4922-5625 flattened to 5300"
- },
- {
-  "file": "rs/coast_5600.wav",
-  "car": "rs",
-  "role": "coast",
-  "loop": true,
-  "rpm": 5600,
-  "recordedRpm": 5600,
-  "durationSec": 1.008,
-  "peakDbfs": -12.79,
-  "rmsDbfs": -18.0,
-  "lufs": -18.9,
-  "seam": {
-   "corr": 0.974,
-   "jumpRatio": 1.41
-  },
-  "source": {
-   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 991 with Armytrix exhaust",
-   "t0": 43.85,
-   "t1": 45.4,
-   "license": "CARSMANIA, CC BY 3.0"
-  },
-  "notes": "source rpm 5156-5935 flattened to 5600"
- },
- {
-  "file": "rs/coast_5800.wav",
-  "car": "rs",
-  "role": "coast",
-  "loop": true,
-  "rpm": 5800,
-  "recordedRpm": 5800,
-  "durationSec": 1.203,
-  "peakDbfs": -8.65,
-  "rmsDbfs": -18.0,
-  "lufs": -18.9,
-  "seam": {
-   "corr": 0.771,
-   "jumpRatio": 2.17
-  },
-  "source": {
-   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 991 with Armytrix exhaust",
-   "t0": 79.35,
-   "t1": 80.95,
-   "license": "CARSMANIA, CC BY 3.0"
-  },
-  "notes": "source rpm 5702-5936 flattened to 5800"
- },
- {
   "file": "rs/idle.wav",
   "car": "rs",
   "role": "idle",
@@ -1271,121 +1202,6 @@
    "license": "CARSMANIA, CC BY 3.0"
   },
   "notes": "source rpm 1667-1796 flattened to 1700; no-load: 992 GT3 fast idle (steady 1670-1800 rpm)"
- },
- {
-  "file": "rs/pull_3850.wav",
-  "car": "rs",
-  "role": "pull",
-  "loop": true,
-  "rpm": 3850,
-  "recordedRpm": 3850,
-  "durationSec": 1.372,
-  "peakDbfs": -8.51,
-  "rmsDbfs": -18.0,
-  "lufs": -18.8,
-  "seam": {
-   "corr": 0.695,
-   "jumpRatio": 2.09
-  },
-  "source": {
-   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 991 with Armytrix exhaust",
-   "t0": 29.85,
-   "t1": 31.95,
-   "license": "CARSMANIA, CC BY 3.0"
-  },
-  "notes": "source rpm 3750-3969 flattened to 3850; part-load steady drive"
- },
- {
-  "file": "rs/pull_4250.wav",
-  "car": "rs",
-  "role": "pull",
-  "loop": true,
-  "rpm": 4250,
-  "recordedRpm": 4250,
-  "durationSec": 0.596,
-  "peakDbfs": -10.38,
-  "rmsDbfs": -18.0,
-  "lufs": -18.8,
-  "seam": {
-   "corr": 0.903,
-   "jumpRatio": 1.92
-  },
-  "source": {
-   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 991 with Armytrix exhaust",
-   "t0": 53.85,
-   "t1": 54.6,
-   "license": "CARSMANIA, CC BY 3.0"
-  },
-  "notes": "source rpm 3906-4841 flattened to 4250"
- },
- {
-  "file": "rs/pull_5500.wav",
-  "car": "rs",
-  "role": "pull",
-  "loop": true,
-  "rpm": 5500,
-  "recordedRpm": 5500,
-  "durationSec": 1.941,
-  "peakDbfs": -13.78,
-  "rmsDbfs": -18.0,
-  "lufs": -18.7,
-  "seam": {
-   "corr": 0.95,
-   "jumpRatio": 0.97
-  },
-  "source": {
-   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 991 with Armytrix exhaust",
-   "t0": 32.15,
-   "t1": 34.45,
-   "license": "CARSMANIA, CC BY 3.0"
-  },
-  "notes": "source rpm 5395-5521 flattened to 5500; part-load steady drive"
- },
- {
-  "file": "rs/pull_6050.wav",
-  "car": "rs",
-  "role": "pull",
-  "loop": true,
-  "rpm": 6050,
-  "recordedRpm": 6050,
-  "durationSec": 0.617,
-  "peakDbfs": -12.29,
-  "rmsDbfs": -18.0,
-  "lufs": -18.7,
-  "seam": {
-   "corr": 0.805,
-   "jumpRatio": 0.8
-  },
-  "source": {
-   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 991 with Armytrix exhaust",
-   "t0": 63.55,
-   "t1": 64.45,
-   "license": "CARSMANIA, CC BY 3.0"
-  },
-  "notes": "source rpm 5779-6408 flattened to 6050"
- },
- {
-  "file": "rs/pull_6700.wav",
-  "car": "rs",
-  "role": "pull",
-  "loop": true,
-  "rpm": 6700,
-  "recordedRpm": 6700,
-  "durationSec": 0.715,
-  "peakDbfs": -12.88,
-  "rmsDbfs": -18.0,
-  "lufs": -18.6,
-  "seam": {
-   "corr": 0.881,
-   "jumpRatio": 1.92
-  },
-  "source": {
-   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 991 with Armytrix exhaust",
-   "t0": 74.25,
-   "t1": 75.05,
-   "license": "CARSMANIA, CC BY 3.0"
-  },
-  "notes": "source rpm 6458-7030 flattened to 6700"
  },
  {
   "file": "rs/start.wav",
@@ -1627,5 +1443,533 @@
    "license": "ra_gun, CC0"
   },
   "notes": ""
+ },
+ {
+  "file": "rs/pull_6000.wav",
+  "car": "rs",
+  "role": "pull",
+  "loop": true,
+  "rpm": 6000,
+  "recordedRpm": 6000,
+  "durationSec": 2.385,
+  "peakDbfs": -10.32,
+  "rmsDbfs": -18.0,
+  "lufs": null,
+  "seam": {
+   "method": "wsola circular"
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 RS",
+   "windows": [
+    [
+     93.12,
+     94.13
+    ]
+   ],
+   "license": "Supercars67, CC BY 3.0"
+  },
+  "notes": "pull loop pitch-flattened to 6000 rpm from Porsche 911 GT3 RS; Tools/buildbank2.py"
+ },
+ {
+  "file": "rs/pull_6600.wav",
+  "car": "rs",
+  "role": "pull",
+  "loop": true,
+  "rpm": 6600,
+  "recordedRpm": 6600,
+  "durationSec": 2.385,
+  "peakDbfs": -7.0,
+  "rmsDbfs": -18.0,
+  "lufs": null,
+  "seam": {
+   "method": "wsola circular"
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 RS",
+   "windows": [
+    [
+     20.9,
+     22.49
+    ]
+   ],
+   "license": "Supercars67, CC BY 3.0"
+  },
+  "notes": "pull loop pitch-flattened to 6600 rpm from Porsche 911 GT3 RS; Tools/buildbank2.py"
+ },
+ {
+  "file": "rs/pull_7200.wav",
+  "car": "rs",
+  "role": "pull",
+  "loop": true,
+  "rpm": 7200,
+  "recordedRpm": 7200,
+  "durationSec": 2.385,
+  "peakDbfs": -9.25,
+  "rmsDbfs": -18.0,
+  "lufs": null,
+  "seam": {
+   "method": "wsola circular"
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 RS",
+   "windows": [
+    [
+     78.98,
+     80.57
+    ]
+   ],
+   "license": "Supercars67, CC BY 3.0"
+  },
+  "notes": "pull loop pitch-flattened to 7200 rpm from Porsche 911 GT3 RS; Tools/buildbank2.py"
+ },
+ {
+  "file": "rs/pull_7800.wav",
+  "car": "rs",
+  "role": "pull",
+  "loop": true,
+  "rpm": 7800,
+  "recordedRpm": 7800,
+  "durationSec": 2.385,
+  "peakDbfs": -6.79,
+  "rmsDbfs": -18.0,
+  "lufs": null,
+  "seam": {
+   "method": "wsola circular"
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 RS",
+   "windows": [
+    [
+     58.76,
+     60.02
+    ]
+   ],
+   "license": "Supercars67, CC BY 3.0"
+  },
+  "notes": "pull loop pitch-flattened to 7800 rpm from Porsche 911 GT3 RS; Tools/buildbank2.py"
+ },
+ {
+  "file": "rs/pull_8400.wav",
+  "car": "rs",
+  "role": "pull",
+  "loop": true,
+  "rpm": 8400,
+  "recordedRpm": 8400,
+  "durationSec": 2.385,
+  "peakDbfs": -7.34,
+  "rmsDbfs": -18.0,
+  "lufs": null,
+  "seam": {
+   "method": "wsola circular"
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 RS",
+   "windows": [
+    [
+     110.73,
+     112.32
+    ]
+   ],
+   "license": "Supercars67, CC BY 3.0"
+  },
+  "notes": "pull loop pitch-flattened to 8400 rpm from Porsche 911 GT3 RS; Tools/buildbank2.py"
+ },
+ {
+  "file": "rs/pull_8900.wav",
+  "car": "rs",
+  "role": "pull",
+  "loop": true,
+  "rpm": 8900,
+  "recordedRpm": 8900,
+  "durationSec": 2.385,
+  "peakDbfs": -7.57,
+  "rmsDbfs": -18.0,
+  "lufs": null,
+  "seam": {
+   "method": "wsola circular"
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 RS",
+   "windows": [
+    [
+     80.98,
+     81.7
+    ],
+    [
+     28.3,
+     29.06
+    ]
+   ],
+   "license": "Supercars67, CC BY 3.0"
+  },
+  "notes": "pull loop pitch-flattened to 8900 rpm from Porsche 911 GT3 RS; Tools/buildbank2.py"
+ },
+ {
+  "file": "rs/coast_6500.wav",
+  "car": "rs",
+  "role": "coast",
+  "loop": true,
+  "rpm": 6500,
+  "recordedRpm": 6500,
+  "durationSec": 2.385,
+  "peakDbfs": -7.42,
+  "rmsDbfs": -18.0,
+  "lufs": null,
+  "seam": {
+   "method": "wsola circular"
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 RS",
+   "windows": [
+    [
+     15.73,
+     16.41
+    ],
+    [
+     95.62,
+     97.21
+    ]
+   ],
+   "license": "Supercars67, CC BY 3.0"
+  },
+  "notes": "coast loop pitch-flattened to 6500 rpm from Porsche 911 GT3 RS; Tools/buildbank2.py"
+ },
+ {
+  "file": "rs/coast_7500.wav",
+  "car": "rs",
+  "role": "coast",
+  "loop": true,
+  "rpm": 7500,
+  "recordedRpm": 7500,
+  "durationSec": 2.385,
+  "peakDbfs": -8.19,
+  "rmsDbfs": -18.0,
+  "lufs": null,
+  "seam": {
+   "method": "wsola circular"
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 RS",
+   "windows": [
+    [
+     9.26,
+     10.33
+    ]
+   ],
+   "license": "Supercars67, CC BY 3.0"
+  },
+  "notes": "coast loop pitch-flattened to 7500 rpm from Porsche 911 GT3 RS; Tools/buildbank2.py"
+ },
+ {
+  "file": "rs/coast_8500.wav",
+  "car": "rs",
+  "role": "coast",
+  "loop": true,
+  "rpm": 8500,
+  "recordedRpm": 8500,
+  "durationSec": 2.385,
+  "peakDbfs": -6.03,
+  "rmsDbfs": -18.0,
+  "lufs": null,
+  "seam": {
+   "method": "wsola circular"
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 RS",
+   "windows": [
+    [
+     8.46,
+     8.8
+    ],
+    [
+     50.52,
+     50.88
+    ],
+    [
+     98.64,
+     99.61
+    ]
+   ],
+   "license": "Supercars67, CC BY 3.0"
+  },
+  "notes": "coast loop pitch-flattened to 8500 rpm from Porsche 911 GT3 RS; Tools/buildbank2.py"
+ },
+ {
+  "file": "rs/pull_3000.wav",
+  "car": "rs",
+  "role": "pull",
+  "loop": true,
+  "rpm": 3000,
+  "recordedRpm": 3000,
+  "durationSec": 2.4,
+  "peakDbfs": -5.95,
+  "rmsDbfs": -18.0,
+  "lufs": null,
+  "seam": {
+   "method": "wsola circular"
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 RS 991",
+   "windows": [
+    [
+     124.58,
+     125.09
+    ],
+    [
+     51.58,
+     51.92
+    ],
+    [
+     54.78,
+     55.15
+    ],
+    [
+     48.3,
+     48.64
+    ]
+   ],
+   "license": "Automotion Media, CC BY 3.0"
+  },
+  "notes": "pull loop pitch-flattened to 3000 rpm from Porsche 911 GT3 RS 991; Tools/buildbank2.py"
+ },
+ {
+  "file": "rs/pull_3600.wav",
+  "car": "rs",
+  "role": "pull",
+  "loop": true,
+  "rpm": 3600,
+  "recordedRpm": 3600,
+  "durationSec": 2.4,
+  "peakDbfs": -8.27,
+  "rmsDbfs": -18.0,
+  "lufs": null,
+  "seam": {
+   "method": "wsola circular"
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 RS",
+   "windows": [
+    [
+     47.36,
+     47.75
+    ],
+    [
+     122.86,
+     123.56
+    ],
+    [
+     44.16,
+     44.52
+    ],
+    [
+     128.49,
+     128.93
+    ]
+   ],
+   "license": "Supercars67, CC BY 3.0"
+  },
+  "notes": "pull loop pitch-flattened to 3600 rpm from Porsche 911 GT3 RS; Tools/buildbank2.py"
+ },
+ {
+  "file": "rs/pull_4200.wav",
+  "car": "rs",
+  "role": "pull",
+  "loop": true,
+  "rpm": 4200,
+  "recordedRpm": 4200,
+  "durationSec": 2.399,
+  "peakDbfs": -8.7,
+  "rmsDbfs": -18.0,
+  "lufs": null,
+  "seam": {
+   "method": "wsola circular"
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 RS",
+   "windows": [
+    [
+     38.42,
+     38.76
+    ],
+    [
+     119.47,
+     119.94
+    ],
+    [
+     37.89,
+     38.32
+    ],
+    [
+     124.61,
+     125.46
+    ]
+   ],
+   "license": "Supercars67, CC BY 3.0"
+  },
+  "notes": "pull loop pitch-flattened to 4200 rpm from Porsche 911 GT3 RS; Tools/buildbank2.py"
+ },
+ {
+  "file": "rs/pull_4800.wav",
+  "car": "rs",
+  "role": "pull",
+  "loop": true,
+  "rpm": 4800,
+  "recordedRpm": 4800,
+  "durationSec": 2.4,
+  "peakDbfs": -11.16,
+  "rmsDbfs": -18.0,
+  "lufs": null,
+  "seam": {
+   "method": "wsola circular"
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 RS 2",
+   "windows": [
+    [
+     56.94,
+     58.01
+    ]
+   ],
+   "license": "NEW CARS 2015 Official, CC BY 3.0"
+  },
+  "notes": "pull loop pitch-flattened to 4800 rpm from Porsche 911 GT3 RS 2; Tools/buildbank2.py"
+ },
+ {
+  "file": "rs/pull_5400.wav",
+  "car": "rs",
+  "role": "pull",
+  "loop": true,
+  "rpm": 5400,
+  "recordedRpm": 5400,
+  "durationSec": 2.385,
+  "peakDbfs": -10.83,
+  "rmsDbfs": -18.0,
+  "lufs": null,
+  "seam": {
+   "method": "wsola circular"
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 RS 2",
+   "windows": [
+    [
+     57.19,
+     58.55
+    ]
+   ],
+   "license": "NEW CARS 2015 Official, CC BY 3.0"
+  },
+  "notes": "pull loop pitch-flattened to 5400 rpm from Porsche 911 GT3 RS 2; Tools/buildbank2.py"
+ },
+ {
+  "file": "rs/coast_3500.wav",
+  "car": "rs",
+  "role": "coast",
+  "loop": true,
+  "rpm": 3500,
+  "recordedRpm": 3500,
+  "durationSec": 2.4,
+  "peakDbfs": -5.29,
+  "rmsDbfs": -18.0,
+  "lufs": null,
+  "seam": {
+   "method": "wsola circular"
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 RS 991",
+   "windows": [
+    [
+     79.86,
+     80.2
+    ],
+    [
+     84.14,
+     84.48
+    ]
+   ],
+   "license": "Automotion Media, CC BY 3.0"
+  },
+  "notes": "coast loop pitch-flattened to 3500 rpm from Porsche 911 GT3 RS 991; Tools/buildbank2.py"
+ },
+ {
+  "file": "rs/coast_5000.wav",
+  "car": "rs",
+  "role": "coast",
+  "loop": true,
+  "rpm": 5000,
+  "recordedRpm": 5000,
+  "durationSec": 2.4,
+  "peakDbfs": -9.32,
+  "rmsDbfs": -18.0,
+  "lufs": null,
+  "seam": {
+   "method": "wsola circular"
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 RS 2",
+   "windows": [
+    [
+     85.83,
+     86.35
+    ],
+    [
+     47.22,
+     47.56
+    ]
+   ],
+   "license": "NEW CARS 2015 Official, CC BY 3.0"
+  },
+  "notes": "coast loop pitch-flattened to 5000 rpm from Porsche 911 GT3 RS 2; Tools/buildbank2.py"
+ },
+ {
+  "file": "rs/pull_2300.wav",
+  "car": "rs",
+  "role": "pull",
+  "loop": true,
+  "rpm": 2300,
+  "recordedRpm": 2300,
+  "durationSec": 2.43,
+  "peakDbfs": -6.86,
+  "rmsDbfs": -18.0,
+  "lufs": null,
+  "seam": {
+   "method": "wsola circular"
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 RS 991",
+   "windows": [
+    [
+     52.39,
+     53.98
+    ]
+   ],
+   "license": "Automotion Media, CC BY 3.0"
+  },
+  "notes": "pull loop pitch-flattened to 2300 rpm from Porsche 911 GT3 RS 991; Tools/buildbank2.py"
+ },
+ {
+  "file": "rs/coast_2200.wav",
+  "car": "rs",
+  "role": "coast",
+  "loop": true,
+  "rpm": 2200,
+  "recordedRpm": 2200,
+  "durationSec": 2.43,
+  "peakDbfs": -4.91,
+  "rmsDbfs": -18.0,
+  "lufs": null,
+  "seam": {
+   "method": "wsola circular"
+  },
+  "source": {
+   "clip": "03 Porsche 911 GT3 and GT3 RS/Porsche 911 GT3 RS 991",
+   "windows": [
+    [
+     70.69,
+     72.28
+    ]
+   ],
+   "license": "Automotion Media, CC BY 3.0"
+  },
+  "notes": "coast loop pitch-flattened to 2200 rpm from Porsche 911 GT3 RS 991; Tools/buildbank2.py"
  }
 ]

@@ -1,5 +1,5 @@
 import {fleet} from './fleet-spec.js?v=7'
-import {chase} from './power.js?v=9'
+import {chase} from './power.js?v=10'
 const {abs,min,max,sin,cos,hypot,PI,floor}=Math
 export const grid=[-640,-320,0,320,640],edge=655
 export const elevation=n=>n<30?0:n>610?57:28.5-28.5*cos((n-30)*PI/580)

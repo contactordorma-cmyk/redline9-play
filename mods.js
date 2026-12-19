@@ -18,7 +18,7 @@ import {applyWrap,installWraps,updateWraps} from './wraps.js?v=1'
 import {applyLivery,updateLivery} from './livery.js?v=1'
 import {FITMENT,normalize,limits} from './shop.js?v=2'
 import {bodyParts} from './catalog.js?v=1'
-import {specs} from './power.js?v=9'
+import {specs} from './power.js?v=10'
 
 const IN=.0254,DEG=Math.PI/180
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))

@@ -1,11 +1,11 @@
-import {nav} from './district.js?v=10'
-import {frame,clamp,mix,X} from './drive.js?v=9'
+import {nav} from './district.js?v=11'
+import {frame,clamp,mix,X} from './drive.js?v=10'
 const pi=Math.PI,RED='#ff4935'
 function circle(c,x,y,r,col){c.beginPath();c.arc(x,y,r,0,pi*2);c.fillStyle=col;c.fill()}
 function label(c,x,y,size,txt,color='#fff',font='Barlow'){
  c.fillStyle=color;c.font=size+'px '+font+',sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,x,y)
 }
-import {cockpit as drawCabin} from './cabin.js?v=10'
+import {cockpit as drawCabin} from './cabin.js?v=11'
 export class HUD{
  constructor(el,cockpit){this.ctx=el.getContext('2d',{willReadFrequently:true});this.c=cockpit.getContext('2d',{willReadFrequently:true});this.resize()}
  resize(){const d=this.reduced?Math.min(1,Math.sqrt(600000/(innerWidth*innerHeight))):Math.min(devicePixelRatio,1.5);this.w=innerWidth;this.h=innerHeight
@@ -82,7 +82,7 @@ export class HUD{
  }else if(!small&&!back&&!cockpit){
  c.save();c.translate(w*.035+72*scale,h-bottom-37*scale);c.scale(scale,scale)
  const f=frame(d.s)
- function at(s,lane=0){let k=s-d.s;return [clamp((X(s)-f.x-k*f.sin/f.cos)*.62+lane*1.45,-73,124),-k*.62]}
+ function at(s,lane=0){const q=frame(s),dx=q.x-f.x,dz=q.z-f.z;return [clamp((dx*f.cos+dz*f.sin)*.62+lane*1.45,-73,124),-clamp(dx*f.sin-dz*f.cos,-60,300)*.62]}
  c.shadowColor='#04040c99';c.shadowBlur=this.reduced?0:7;c.lineJoin='round';c.lineCap='round'
  c.beginPath()
  for(let j=-38;j<=264;j+=4)c.lineTo(...at(d.s+j))

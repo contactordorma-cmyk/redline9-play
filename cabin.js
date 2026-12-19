@@ -1,8 +1,9 @@
-import {nav} from './district.js?v=10'
-import {frame,X,clamp} from './drive.js?v=9'
-import {specs} from './power.js?v=9'
+import {nav} from './district.js?v=11'
+import {frame,X,clamp} from './drive.js?v=10'
+import {specs} from './power.js?v=10'
 import {character,equipped,watch} from './profile.js?v=9'
 import {drawWatch} from './watches.js?v=8'
+import {windscreen} from './glass.js?v=1'
 // First-person arms gripping the rim at a quarter to three, with the equipped
 // jacket sleeve, skin tone and watch on the left wrist.
 function arms(c,cx,cy,R,rot,d){
@@ -138,7 +139,7 @@ function navigation(c,d){
  for(let i=0;i<23;i++){c.beginPath();c.moveTo(900+i*17,144);c.lineTo(845+i*17,260);c.stroke()}
  for(let i=0;i<10;i++){c.beginPath();c.moveTo(910,137+i*19);c.lineTo(1200,178+i*19);c.stroke()}
  if(d.roam){nav(c,d,1083,197,56);c.restore();return}
- const p=frame(d.s),map=(s,l=0)=>[1104+clamp((X(s)-p.x-(s-d.s)*p.sin/p.cos)*.49+l*1.6,-72,97),223-(s-d.s)*.26]
+ const p=frame(d.s),map=(s,l=0)=>{const q=frame(s),dx=q.x-p.x,dz=q.z-p.z;return [1104+clamp((dx*p.cos+dz*p.sin)*.49+l*1.6,-72,97),223-clamp(dx*p.sin-dz*p.cos,-120,400)*.26]}
  c.beginPath();for(let j=-100;j<364;j+=4)c.lineTo(...map(d.s+j))
  c.strokeStyle='#35404d';c.lineWidth=13;c.stroke();c.strokeStyle='#93afc2';c.lineWidth=4;c.stroke()
  for(const v of d.traffic)if(v.s>=d.s-65&&v.s<=d.s+322)disk(c,...map(v.s,v.x),2.3,'#fff7ce')
@@ -168,7 +169,9 @@ export function cockpit(c,w,h,d,speed,mirror){
  if(dim>.02){c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-atop';c.fillStyle='rgba(5,8,16,'+(dim*.64).toFixed(3)+')';c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore()}
 }
 function cabin(c,w,h,d,speed,mirror){
- c.clearRect(0,0,w,h);if(!dash.naturalWidth)return
+ c.clearRect(0,0,w,h)
+ windscreen(c,w,h,d) // rain and wipers on the glass, behind everything the cabin draws next
+ if(!dash.naturalWidth)return
  const narrow=w/h<1.27
  const k=narrow?Math.min(h/910,w/991):Math.min(w/1460,h/785)
  const x=w*(narrow?.5:.461)-679*k,top=h-(narrow?390:355)*k

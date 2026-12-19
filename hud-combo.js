@@ -3,7 +3,7 @@
 // window rail · streak and next tier · pass feed · bank / lost / milestone
 // calls · Redline Tokens earned this run. Toasts announce level-ups,
 // achievements, mastery, challenges and purchases in the menu and on the road.
-import {mult,nextTier,WINDOW} from './drive.js?v=9'
+import {mult,nextTier,WINDOW} from './drive.js?v=10'
 const $=id=>document.getElementById(id)
 const fmt=n=>Math.floor(n).toLocaleString('en-US')
 const TIER_CLASS=m=>m>=10?'t7':m>=8?'t6':m>=5?'t5':m>=4?'t4':m>=3?'t3':m>=2?'t2':m>=1.5?'t1':'t0'

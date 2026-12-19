@@ -1,5 +1,5 @@
 import * as T from './lib/three.module.min.js'
-import {covered,point,frame,X,Y,clamp,isCity,HALF,mix} from './drive.js?v=9'
+import {covered,point,frame,X,Y,clamp,isCity,HALF,mix} from './drive.js?v=10'
 export const rng=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 export function painted(w,h,draw){
  const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d',{willReadFrequently:true}),w,h)

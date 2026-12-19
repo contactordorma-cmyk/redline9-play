@@ -3,9 +3,9 @@
 // and save management (export / import / backups / reset).
 import {profile,commit,exportSave,importSave,resetSave,saveInfo} from './profile.js?v=9'
 import {levelProgress,challenges,claimChallenge,mastery,masteryProgress,masteryRewards,MASTERY_STEPS,ACHIEVEMENTS,eventRecord,unlocked,gateLevel,canPrestige,prestige,xpToNext} from './economy.js?v=1'
-import {EVENTS,DIFFICULTY,MEDALS,targets,format,reward,eventFits} from './events.js?v=1'
+import {EVENTS,DIFFICULTY,MEDALS,targets,format,reward,eventFits} from './events.js?v=2'
 import {GATES} from './catalog.js?v=1'
-import {celebrateUnlock} from './hud-combo.js?v=1'
+import {celebrateUnlock} from './hud-combo.js?v=2'
 const fmt=n=>Math.floor(n).toLocaleString('en-US')
 const ESC=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 const TYPE={traffic:'Traffic run',drag:'Drag',sprint:'Time trial',race:'Street race',topspeed:'Top speed',drift:'Drift',checkpoint:'Checkpoint',endurance:'Endurance'}

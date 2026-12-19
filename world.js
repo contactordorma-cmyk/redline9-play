@@ -1,30 +1,65 @@
-import {island} from './district.js?v=10'
-import {pose} from './island.js?v=7'
+import {island} from './district.js?v=11'
+import {pose} from './island.js?v=8'
 import * as T from './lib/three.module.min.js'
 import {GLTFLoader} from './lib/GLTFLoader.js'
 import {MeshoptDecoder} from './lib/meshopt_decoder.module.js'
-import {makeMaterials,chunk,CHUNK} from './scenery.js?v=7'
+import {makeMaterials} from './scenery.js?v=8'
+import {chunk,CHUNK,worldMaterials} from './scenery3.js?v=1'
+import {Land} from './land.js?v=1'
+import {LOOP} from './route.js?v=1'
 import {landscape} from './environment.js?v=7'
 import {fleet} from './fleet-spec.js?v=7'
-import {playerModel,trafficModel} from './cars.js?v=10'
-import {specs} from './power.js?v=9'
-import {clamp,frame,point,mix,approach,HALF} from './drive.js?v=9'
+import {playerModel,trafficModel} from './cars.js?v=11'
+import {specs} from './power.js?v=10'
+import {clamp,frame,point,mix,approach,HALF} from './drive.js?v=10'
 import {look} from './paint.js?v=2'
-import {Post} from './post.js?v=2'
+import {Post} from './post.js?v=3'
 import {presets} from './graphics-presets.js?v=2'
 import {upgradeRoad} from './asphalt.js?v=2'
-import {Atmos} from './atmos.js?v=1'
+import {Atmos} from './atmos.js?v=2'
+import {wet,wetPaint} from './wet.js?v=1'
 const rad=Math.PI/180
+// Aerial perspective: exponential (not squared) distance fog, so the near world stays crisp while
+// mountains and the skyline fade naturally over several kilometres, plus height fog that settles in
+// the valleys (Foggy Mountain Morning). The world's Haze passes its three numbers through the linear
+// fog uniforms: fogNear < 0 marks it (-density), fogFar packs the fog floor and the valley density.
+// Ordinary linear fog (the garage) keeps a positive fogNear and is unchanged.
+T.ShaderChunk.fog_pars_vertex=T.ShaderChunk.fog_pars_vertex.replace('varying float vFogDepth;','varying float vFogDepth;varying vec3 vFogView;')
+T.ShaderChunk.fog_vertex=T.ShaderChunk.fog_vertex.replace('vFogDepth = - mvPosition.z;','vFogDepth = - mvPosition.z;vFogView = mvPosition.xyz;')
+T.ShaderChunk.fog_pars_fragment=T.ShaderChunk.fog_pars_fragment.replace('varying float vFogDepth;','varying float vFogDepth;varying vec3 vFogView;')
+T.ShaderChunk.fog_fragment=`#ifdef USE_FOG
+ #ifdef FOG_EXP2
+  float fogFactor=1.0-exp(-fogDensity*vFogDepth);
+ #else
+  float fogFactor;
+  if(fogNear<0.){
+   float dist=length(vFogView),rise=dot(vFogView,viewMatrix[1].xyz);
+   float floorY=floor(fogFar)-4000.,valley=fract(fogFar)*.03,H=38.;
+   float k0=exp(-clamp((cameraPosition.y-floorY)/H,0.,40.)),t=clamp(rise/H,-7.,40.);
+   float g=abs(t)<1e-3?1.:(1.-exp(-t))/t;
+   fogFactor=1.0-exp(-(-fogNear*dist+valley*dist*min(1.,k0*g)));
+  }else fogFactor=smoothstep(fogNear,fogFar,vFogDepth);
+ #endif
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
+#endif`
+const FOG=.00036
+class Haze extends T.Fog{
+ constructor(color,density){super(color,-density,4000);this.isHaze=true}
+ set(density,floorY,valley){this.near=-Math.max(1e-7,density);this.far=Math.round(floorY)+4000+Math.min(.999,Math.max(0,valley))}
+}
 export class World{
  constructor(canvas,onload,id=0){this.id=id;
- this.canvas=canvas;this.scene=new T.Scene();this.camera=new T.PerspectiveCamera(58,1,.065,610)
+ this.canvas=canvas;this.scene=new T.Scene();this.camera=new T.PerspectiveCamera(58,1,.065,9000)
  const opts={powerPreference:'high-performance',alpha:false,antialias:true}
  const context=canvas.getContext('webgl2',opts)
  if(!context)throw Error('WebGL 2 is unavailable')
  const debug=context.getExtension('WEBGL_debug_renderer_info')
- this.lowPower=!debug||/swiftshader|llvmpipe|software|microsoft basic|virtualbox/i.test(context.getParameter(debug.UNMASKED_RENDERER_WEBGL))
- // ?hq=1 forces the full material and post-processing path on software GL (testing only; very slow there).
- if(/[?&]hq=1(&|$)/.test(location.search))this.lowPower=false
+ this.gpu=debug?context.getParameter(debug.UNMASKED_RENDERER_WEBGL):''
+ this.software=/swiftshader|llvmpipe|software|microsoft basic|virtualbox/i.test(this.gpu)
+ // Every device gets the physically based renderer. A software GPU is reported by graphics.js,
+ // never downgraded. ?lowpower=1 is an automated-test switch only (fast functional runs on
+ // headless software GL); nothing in the game sets it.
+ this.lowPower=/[?&]lowpower=1(&|$)/.test(location.search)
  look.enabled=!this.lowPower
 
  this.renderer=new T.WebGLRenderer({canvas,context,...opts})
@@ -42,7 +77,7 @@ export class World{
  Object.assign(shadow.camera,{near:.5,far:245,left:-48,right:48,top:58,bottom:-58})
  shadow.camera.updateProjectionMatrix();shadow.normalBias=.024;shadow.bias=-.00016
  this.hemi=new T.HemisphereLight(0xe5efff,0xcbb298,1.27)
- this.scene.add(this.hemi);this.scene.fog=new T.FogExp2(0xd8e2e9,.0042)
+ this.scene.add(this.hemi);this.scene.fog=new Haze(0xd8e2e9,FOG)
  this.scene.background=new T.Color(0xc5ddf2)
  this.loaded=this.load(onload)
  this.chunks=new Map();this.ai=[];this.xcam=0;this.frames=0;this.slow=0;this.tc=new T.Color()
@@ -53,7 +88,11 @@ export class World{
  const tex=async url=>{const pic=await t.loadAsync(url);pic.colorSpace=T.SRGBColorSpace;progress(++count);return pic}
  const [rs,env,rock,alpine,coast]=await Promise.all([loader.loadAsync(specs[this.id].glb+'.glb?v=10').then(x=>{progress(++count);return x.scene}),landscape(),...['rock_face_03.jpg','alpine.jpg','coast.jpg'].map(tex)])
  const asTexture=canvas=>{const m=new T.CanvasTexture(canvas);m.colorSpace=T.SRGBColorSpace;m.anisotropy=4;return m}
- this.mats=makeMaterials({road:asTexture(env.asphalt),rock,earth:asTexture(env.grass),foliage:[env.trees[0],env.trees[3],null,env.trees[4],env.brushes[0],env.trees[5]].map(e=>e?asTexture(e):null)})
+ this.mats=worldMaterials(makeMaterials({road:asTexture(env.asphalt),rock,earth:asTexture(env.grass),foliage:[env.trees[0],env.trees[3],null,env.trees[4],env.brushes[0],env.trees[5]].map(e=>e?asTexture(e):null)}))
+ const grass=asTexture(env.grass);grass.wrapS=grass.wrapT=T.RepeatWrapping
+ const rockT=rock.clone();rockT.wrapS=rockT.wrapT=T.RepeatWrapping;rockT.needsUpdate=true
+ this.land=new Land(this.scene,{grass,rock:rockT})
+ this.land.facades.forEach((m,k)=>this.mats['facade'+k]=m)
  if(!this.lowPower)upgradeRoad(this.mats.road,env.asphalt)
  this.skies=[alpine,coast]
  // A sharp background and a small separate reflection probe avoid filtering the full panorama each time the weather changes.
@@ -117,17 +156,28 @@ export class World{
  this.camera.aspect=w/h;this.camera.updateProjectionMatrix()
  this.post?.setSize(this.canvas.width,this.canvas.height)
  }
- road(s){
- let k=Math.floor(s/CHUNK)
- if(this.lastK===k)return
- this.lastK=k
+ // Detailed road chunks: the stretch from 384 m behind to 640 m ahead, plus any part of the loop
+ // that passes within 330 m (switchback legs, the road seen across the bay). Keys are lap-wrapped.
+ road(s,cx,cz){
+ const n=LOOP/CHUNK,k=Math.floor(s/CHUNK),wrap=i=>((i%n)+n)%n
+ const key=k+':'+Math.round(cx/64)+':'+Math.round(cz/64)
+ if(this.lastKey===key)return
+ this.lastKey=key;this.lastK=k
+ if(!this.centres){this.centres=[];for(let i=0;i<n;i++){const f=frame(i*CHUNK+CHUNK/2);this.centres.push([f.x,f.z])}}
+ const want=new Set(),behind=new Set()
+ for(let i=k-3;i<=k+4;i++){want.add(wrap(i));if(i<k-1)behind.add(wrap(i))}
+ for(let i=0;i<n;i++){const c=this.centres[i];if((c[0]-cx)**2+(c[1]-cz)**2<330*330){want.add(i);behind.delete(i)}}
+ this.behind=behind
  for(let [i,g] of this.chunks){
- if(i<k-3||i>k+4){this.scene.remove(g);for(let o of g.children)o.geometry.dispose();this.chunks.delete(i)}
+ if(!want.has(i)){this.scene.remove(g);for(let o of g.children)o.geometry.dispose();this.chunks.delete(i)}
  }
- for(let i=k-3;i<=k+4;i++){
+ for(const i of want){
  if(!this.chunks.has(i)){const g=chunk(i,this.mats);this.chunks.set(i,g);this.scene.add(g)}
  }
  }
+ // Valley fog lies about 40 m under the road and follows it slowly, so climbing the pass lifts you
+ // out of it and the valleys below fill with white.
+ fogFloor(d,p,dt){const t=p.y-40;this.floorY=this.floorY==null||Math.abs(t-this.floorY)>120?t:this.floorY+(t-this.floorY)*Math.min(1,(dt||0)*.8);return this.floorY}
  light(d,p,dt){
  const idx=+d.city
  if(this.idx!==idx){
@@ -141,7 +191,7 @@ export class World{
  const A=this.atmos.mood(d,dt),c=this.tc
  this.scene.backgroundIntensity=(d.city?1.13:1.24)*A.bg
  this.sky.material.color.setRGB(...A.tint)
- this.scene.fog.color.setHex(d.city?0xffdec4:0xc9d8e5).multiply(c.setRGB(...A.fogMul));this.scene.fog.density=.0042*A.fog
+ this.scene.fog.color.setHex(d.city?0xffdec4:0xc9d8e5).multiply(c.setRGB(...A.fogMul));this.scene.fog.set(FOG*A.fog,this.fogFloor(d,p,dt),A.valley||0)
  this.sun.color.setHex(d.city?0xffcd9b:0xffedcf).multiply(c.setRGB(...A.sunTint))
  this.hemi.color.setHex(0xe5efff).multiply(c.setRGB(...A.hemiTint));this.hemi.groundColor.setHex(0xcbb298).multiply(c.setRGB(...A.ground))
  if(!this.lowPower&&!this.postRender)this.renderer.toneMappingExposure=(presets[this.q]?.exposure??1)*A.exposure
@@ -181,7 +231,7 @@ export class World{
  }
  if(d.roam&&!this.district){this.district=island(this.mats);this.scene.add(this.district)}
  if(this.district)this.district.visible=d.roam
- if(!d.roam)this.road(d.s)
+ if(!d.roam){const f=frame(d.s);this.road(d.s,f.x,f.z)}
  const p=d.roam?pose(d.x,d.n,d.heading):frame(d.s),v=d.speed/82,t=d.time,cam=this.camera,aspect=cam.aspect
  this.light(d,p,dt)
  const car=this.player.root
@@ -189,7 +239,8 @@ export class World{
  car.rotation.set(p.slope,p.yaw-Math.atan(d.lateral/Math.max(23,d.speed*.8))*.89-(d.roam?0:d.driftAngle||0),0,"YXZ")
  this.player.update(d)
  const mode=lookBack?3:d.cam
- for(let [i,g] of this.chunks)g.visible=!d.roam&&(mode===3?(i<=this.lastK+1):(i>=this.lastK-1))
+ for(let [i,g] of this.chunks)g.visible=!d.roam&&(mode===3||!this.behind?.has(i))
+ if(this.land){this.land.group.visible=this.land.far.visible=this.land.ribbon.visible=!d.roam}
  car.visible=mode===0
  let lod=0
  const night=this.atmos.k.night>.45
@@ -260,11 +311,11 @@ export class World{
  const vib=(a,b)=>(Math.sin(t*a+b)*.5+Math.sin(t*a*1.618+b*2.1)*.3+Math.sin(t*a*2.71+b*.7)*.2)
  const shake=d.hurt*.19+roadShake*.012+engineShake*.006+(d.limiter?.004:0),jitter=shake*vib(87,0)
  let fov
- const aim=d.roam?p:frame(d.s+10*p.cos),offset=point(p,d.offset)
+ const aim=d.roam?p:frame(d.s+10),offset=point(p,d.offset)
  if(mode===0){
  fov=47+v*9+clamp(1.3-aspect)*24+rig.fov
  const arm=6.95+v*.76+clamp(1.25-aspect)*2.55-rig.z
- const back=d.roam?pose(d.x-arm*p.sin,d.n-arm*p.cos,d.heading):frame(d.s-arm*p.cos)
+ const back=d.roam?pose(d.x-arm*p.sin,d.n-arm*p.cos,d.heading):frame(d.s-arm)
  cam.position.set(...point(back,this.xcam+jitter+rig.x,3.09+v*.26+shake*vib(51,1.3)))
  cam.rotation.set(p.slope-(.239+v*.013)+rig.p*.6,p.yaw+(this.xcam-d.offset)*.076+d.lateral*.009+(aim.yaw-p.yaw)*.26,-d.steer*.012*v+jitter*.08+rig.r*.5,'YXZ')
  }else if(mode===3){
@@ -273,7 +324,7 @@ export class World{
  }else if(mode===4){
  // bumper: low, stiff, wide; the road rushes under the lens
  const ahead=(d.spec?.length??4.6)*.5-.12
- const front=d.roam?pose(d.x+ahead*p.sin,d.n+ahead*p.cos,d.heading):frame(d.s+ahead*p.cos)
+ const front=d.roam?pose(d.x+ahead*p.sin,d.n+ahead*p.cos,d.heading):frame(d.s+ahead)
  fov=71+v*9+clamp(1.16-aspect)*20+rig.fov*.6
  cam.position.set(...point(front,d.offset+jitter*.12,.46+d.heave*.6+shake*.35*vib(73,.4)))
  cam.rotation.set(p.slope-.012+rig.p*.35+d.pitch*.5,p.yaw-d.lateral*.006+(aim.yaw-p.yaw)*.12,-d.roll*.6+rig.r*.2+jitter*.03,'YXZ')
@@ -299,6 +350,9 @@ export class World{
  this.sky.position.copy(cam.position);cam.fov=fov;cam.updateProjectionMatrix()
  cam.updateMatrixWorld(true)
  this.atmos.update(d,dt,cam,q,this.enclosure||0)
+ // water beads on the paint: they form within seconds in rain and take a minute to dry off
+ if(this.player&&this.wetFor!==this.player){wetPaint(this.player.root);this.wetFor=this.player}
+ {const target=this.atmos.k.rain;wet.value+=(target-wet.value)*Math.min(1,(dt||0)*(target>wet.value?.6:.04))}
  // The interior views hide the car root, which would also switch off its headlamp; a scene-level twin takes over.
  const sp=this.player.spot
  if(sp){
@@ -307,15 +361,13 @@ export class World{
   if(b.intensity>0){b.color.copy(sp.color);b.distance=sp.distance;b.angle=sp.angle;b.penumbra=sp.penumbra;b.decay=sp.decay
    car.updateMatrixWorld(true);sp.getWorldPosition(b.position);sp.target.getWorldPosition(b.target.position)}
  }
+ if(this.land&&!d.roam){this.land.update(cam.position.x,cam.position.z,t,this.land.tiles.size===0);this.land.setNight(clamp(this.atmos.k.night??0))}
  this.renderer.setRenderTarget(null)
  this.renderer.setViewport(0,0,this.canvas.width,this.canvas.height)
  if(this.postRender)this.postRender(this.renderer,this.scene,cam,d)
  else if(this.post)this.post.render(dt,car)
  else this.renderer.render(this.scene,cam)
- if(++this.frames%36===0){
- if(this.slow>19&&this.dpr>.56){this.dpr*=.8;this.resize()}
- this.slow=0
- }
- if(dt>.024)this.slow++
+ // Resolution never drops on its own: the preset's pixel budget is fixed (graphics-presets.js).
+ this.frames++
  }
 }

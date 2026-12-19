@@ -1,7 +1,7 @@
-import {specs} from './power.js?v=9'
-import {freeRender} from './district.js?v=10'
-import {covered,X,Y,frame,clamp,approach,isCity} from './drive.js?v=9'
-import {painted,palm,facade,rng,sign} from './scenery.js?v=7'
+import {specs} from './power.js?v=10'
+import {freeRender} from './district.js?v=11'
+import {covered,X,Y,frame,clamp,approach,isCity} from './drive.js?v=10'
+import {painted,palm,facade,rng,sign} from './scenery.js?v=8'
 import {landscape} from './environment.js?v=7'
 const image=url=>new Promise((ok,fail)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=fail;i.src=url})
 const TAU=Math.PI*2
@@ -107,15 +107,17 @@ export class RoadView{
  const chase=d.cam===0&&!reverse,v=d.speed/82,t=d.time,shake=(d.hurt*.024+v*v*.0013+(d.limiter?.0015:0))
  this.xcam=approach(this.xcam,d.offset,dt?10:500,dt||1)
  const camX=chase?this.xcam:d.offset+(d.cam===1?-.33:0),n=frame(d.s)
- const arm=chase?7.15+v*.55:0,s0=d.s-arm*n.cos,camY=Y(s0)+(chase?3.1+v*.28:reverse?1.55:1.3)
+ const arm=chase?7.15+v*.55:0,s0=d.s-arm,camY=Y(s0)+(chase?3.1+v*.28:reverse?1.55:1.3)
  const focal=Math.min(H*.94,W*.87)*(1-v*.12),midX=W*.5+Math.sin(t*71)*H*shake
  const slope=n.slope*sgn
  const midY=H*(chase?.331:.396)+slope*focal+Math.sin(t*42)*shake*H+H*.0012*d.surge
- const base=X(s0),dx=n.sin/n.cos+(chase?(d.offset-camX)*.035:d.lateral*.009)
+ // The road is a free 2D curve (route.js): project through the car's local frame instead of assuming it runs along -z.
+ const tilt=chase?(d.offset-camX)*.035:d.lateral*.009,dx=Math.tan(n.heading+Math.atan(tilt)),ox=n.x-arm*n.sin,oz=n.z+arm*n.cos
  function project(s,x=0,y=0){
- const z=(s-s0)/n.cos*sgn
+ const q=frame(s),rx=q.x-ox,rz=q.z-oz,ahead=rx*n.sin-rz*n.cos,lat=rx*n.cos+rz*n.sin-ahead*tilt
+ const z=ahead*sgn
  const k=focal/Math.max(.32,z)
- return {x:midX+((X(s)-base-(s-s0)*dx)*n.cos+x-camX)*k*sgn,y:midY+(camY-Y(s)-y)*k,k,z}
+ return {x:midX+(lat+x-camX)*k*sgn,y:midY+(camY-Y(s)-y)*k,k,z}
  }
  function poly(color,...v){c.fillStyle=color;c.beginPath();for(let j=0;j<v.length;j+=2)c.lineTo(v[j],v[j+1]);c.closePath();c.fill()}
  function strip(col,p,q,l,r,h=0,H=h){
@@ -130,7 +132,7 @@ export class RoadView{
  c.globalAlpha=1
  if(d.roam)freeRender(this,d,reverse,shadow)
  else{
- const sky=this.skies[+d.city],sw=Math.max(focal*5.3,W*2),sh=sw*.5,xc=(d.city?.605:.74)+Math.atan(dx)/TAU+(reverse?.5:0)
+ const sky=this.skies[+d.city],sw=Math.max(focal*5.3,W*2),sh=sw*.5,xc=(((d.city?.605:.74)+(n.heading+Math.atan(tilt))/TAU+(reverse?.5:0))%1+1)
  c.fillStyle=d.city?'#72919c':'#586455';c.fillRect(0,0,W,H)
  const left=midX-sw*(xc%1)
  for(let i=-1;i<=1;i++)if(left+i*sw<W&&left+(i+1)*sw>0)c.drawImage(sky,left+i*sw,midY-sh/2,sw,sh)

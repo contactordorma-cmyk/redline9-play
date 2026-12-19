@@ -5,19 +5,19 @@
 import * as T from './lib/three.module.min.js'
 import {GLTFLoader} from './lib/GLTFLoader.js'
 import {MeshoptDecoder} from './lib/meshopt_decoder.module.js'
-import {playerModel} from './cars.js?v=10'
+import {playerModel} from './cars.js?v=11'
 import {look} from './paint.js?v=2'
-import {specs,benchmark,meters} from './power.js?v=9'
+import {specs,benchmark,meters} from './power.js?v=10'
 import {profile,commit,spend,owns,parts,tuned,WATCHES,WEAR,CHARACTERS,equipped,watch,character} from './profile.js?v=9'
 import {buildGarage,CameraRig} from './garage-env.js?v=1'
-import {applyBuild,carMetrics,buildState} from './mods.js?v=2'
+import {applyBuild,carMetrics,buildState} from './mods.js?v=3'
 import * as S from './shop.js?v=2'
 import {RARITY_BY,rarityOf,PERF,PERF_ORDER,bodyParts,BODY_SLOTS,SLOT_NAME,GLOW_MODES,SERVICE,FINISH_LIST,PANELS,GATES} from './catalog.js?v=1'
 import {WHEELS,WHEEL_FINISHES,WHEEL_FAMILIES,BRAKE_CALIPERS,BRAKE_ROTORS,buildWheel} from './wheels.js?v=1'
 import {WRAP_LIST,WRAPS_BY_ID,wrapPreviewCSS} from './wraps.js?v=1'
 import {mountLiveryEditor,silhouetteFromObject,liveryCost,newLivery,LIVERY_PRESETS,presetLivery} from './livery.js?v=1'
 import {masteryLevel,masteryProgress,ACHIEVEMENTS,builds,newBuild,useBuild,renameBuild,deleteBuild,saveBuild,levelProgress,checkAchievements} from './economy.js?v=1'
-import {toast,celebrateUnlock} from './hud-combo.js?v=1'
+import {toast,celebrateUnlock} from './hud-combo.js?v=2'
 import {buildFigure,animateFigure} from './figure.js?v=8'
 import {drawWatch} from './watches.js?v=8'
 
@@ -30,6 +30,14 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
 const ML=key=>masteryLevel(key)
 const svg=(d,cls='')=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
 
+// Garage lighting presets (key light, other spots, ambient, exposure, reflections; optional tint or colours).
+const LIGHTS=[
+ {id:'workshop',name:'Workshop',key:1,spot:1,hemi:1,exp:1,env:1},
+ {id:'showroom',name:'Showroom',key:1.35,spot:1.2,hemi:1.5,exp:1.1,env:1.2},
+ {id:'golden',name:'Golden hour',key:.95,spot:.9,hemi:.85,exp:1.02,env:.85,tint:0xffad66,hemiTint:0xffd7b0},
+ {id:'night',name:'Night shift',key:.3,spot:.32,hemi:.4,exp:.85,env:.42,tint:0x93b4ff},
+ {id:'neon',name:'Neon',key:.25,spot:1.4,hemi:.32,exp:.92,env:.5,colors:[0xff2bd6,0x22d3ff]}
+]
 const ICON={
  paint:'M4 20l5-5M8 11l5 5M13 3l8 8-7 7-8-8z',wrap:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',livery:'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
  wheels:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v6m0 6v6M3 12h6m6 0h6',
@@ -191,6 +199,10 @@ export class Workshop{
     <div class="ws-car"><button class="ws-ib" data-act="car" data-d="-1" aria-label="Previous car">${svg(ICON.left)}</button>
      <div><small id="wsBadge"></small><h2 id="wsName"></h2></div>
      <button class="ws-ib" data-act="car" data-d="1" aria-label="Next car">${svg(ICON.right)}</button></div></div>
+   <div class="ws-tools" role="toolbar" aria-label="View tools">
+    <button data-act="compare" id="wsCompare" title="Before / after: show the saved build, then your changes (B)" aria-pressed="false">Before · After</button>
+    <button data-act="light" id="wsLight" title="Garage lighting preset (L)">Light · Workshop</button>
+    <button data-act="photo" title="Photo mode: hide the interface and capture a picture (P)">Photo mode</button></div>
    <div class="ws-mastery" id="wsMastery"></div>
    <div class="ws-wallet" id="wsWallet"></div>
    <button class="ws-ib ws-x" data-act="close" aria-label="Close garage">${svg(ICON.close)}</button>
@@ -199,6 +211,12 @@ export class Workshop{
   <section class="ws-panel"><header class="ws-ph"><div><span class="overline" id="wsPO"></span><h3 id="wsPT"></h3></div><p id="wsPS"></p></header><div class="ws-pb" id="wsPB"></div></section>
   <div class="ws-cams" id="wsCams">${SHOTS.map(([s,n])=>`<button data-shot="${s}">${n}</button>`).join('')}<i></i>
    <button data-act="turntable" title="Rotate the turntable">${svg(ICON.spin)}</button><button data-act="orbit" title="Cinematic camera drift">${svg(ICON.orbit)}</button></div>
+  <div class="ws-ba" id="wsBA" hidden></div>
+  <div class="ws-pbar" id="wsPbar"><span class="overline">PHOTO MODE</span>
+   <button class="ws-btn ws-pri" data-act="shoot">Capture PNG</button><button class="ws-btn" data-act="light" data-pl="1">Light · Workshop</button>
+   <button class="ws-btn" data-act="turntable">Turntable</button><button class="ws-btn" data-act="orbit">Camera drift</button>
+   <button class="ws-btn" data-act="photo">Done</button></div>
+  <div class="ws-flash" id="wsFlash"></div>
   <div class="ws-hint">Drag to orbit · Scroll or pinch to zoom · Right-drag to pan</div>
   <footer class="ws-bar">
    <div class="ws-buildname" id="wsBuild"></div>
@@ -210,23 +228,41 @@ export class Workshop{
   document.body.append(el)
   this.$=id=>el.querySelector('#'+id)
   this.cat='paint';this.axle='both';this.wfam='All';this.wrapFilter='all';this.perfSel=null;this.bench=new Map();this.cache=new Map();this.thumbs=new Thumbs()
-  this.turn=false;this.orbit=true;this.tok=0
-  el.oncancel=e=>{e.preventDefault();if(!this.$('wsLv').hidden)return this.closeLivery(false);if(!this.$('wsModal').hidden)return this.modal(null);this.tryClose()}
+  this.turn=false;this.orbit=true;this.tok=0;this.light=0;this.comparing=false
+  // B before/after, L lighting preset, P photo mode (not while typing in a field or a modal is up)
+  el.addEventListener('keydown',e=>{
+   if(e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||!this.$('wsModal').hidden||!this.$('wsLv').hidden)return
+   const k=e.key.toLowerCase()
+   if(k==='b'&&!el.classList.contains('ws-photo'))this.compare(!this.comparing)
+   else if(k==='l')this.setLight((this.light+1)%LIGHTS.length)
+   else if(k==='p')this.photo(!el.classList.contains('ws-photo'))
+   else return
+   e.preventDefault()
+  })
+  el.oncancel=e=>{e.preventDefault();if(el.classList.contains('ws-photo'))return this.photo(false);if(!this.$('wsLv').hidden)return this.closeLivery(false);if(!this.$('wsModal').hidden)return this.modal(null);this.tryClose()}
   el.addEventListener('click',e=>this.click(e))
   el.addEventListener('input',e=>this.input(e,false))
   el.addEventListener('change',e=>this.input(e,true))
  }
 
  // ---------------------------------------------------------------- lifecycle
- async open(id,onClose){
-  this.onClose=onClose;this.setCar(id,false)
+ async open(id,onClose,host,opts={}){
+  this.onClose=onClose
+  if(opts.rail&&CATS.some(c=>c.id===opts.rail))this.cat=opts.rail
+  if(host&&!this.rev){
+   const {RevBay}=await import('./revbay.js?v=1')
+   this.rev=new RevBay({...host,onCam:v=>this.revCam(v)}).mount(this.el)
+   this.rev.active=()=>this.el.open&&this.$('wsLv').hidden&&this.$('wsModal').hidden
+  }
+  this.setCar(id,false)
   this.el.showModal();this.renderAll()
   try{await this.init3D();await this.loadCar(id);this.loop()}
   catch(e){console.warn(e);this.$('wsLoad').innerHTML='<span>3D preview needs WebGL 2. Changes still apply and show when you drive.</span>'}
  }
  setCar(id,reload=true){
-  this.id=id;this.spec=specs[id];this.key=this.spec.key
+  this.id=id;this.spec=specs[id];this.key=this.spec.key;this.comparing=false;if(this.$('wsBA'))this.$('wsBA').hidden=true
   this.base=S.getBuild(this.key);this.draft=clone(this.base);this.perfSel=null;this.silhouette=null
+  this.rev?.setCar(id)
   if(reload&&this.renderer)this.loadCar(id)
   this.renderAll()
  }
@@ -235,7 +271,15 @@ export class Workshop{
   if(this.dirty())return this.modal({title:'Discard changes?',body:'Your unpurchased changes to this build will be lost.',ok:'Discard',cancel:'Keep editing',run:()=>this.close()})
   this.close()
  }
+ // Exhaust camera for the rev bay: frame the tailpipes, then return to the shot the player had.
+ revCam(on){
+  if(!this.rig)return
+  if(on){this.rig.autoOrbit(false);this.rig.goTo('exhaust',1.0)}
+  else{this.rig.autoOrbit(this.orbit);this.rig.goTo(this.shotFor(),1.0)}
+ }
  close(){
+  if(this.rev){if(this.rev.cam)this.rev.setCam(false);this.rev.stop()}
+  this.el.classList.remove('ws-photo');this.comparing=false;this.$('wsBA').hidden=true;this.$('wsCompare')?.classList.remove('on')
   cancelAnimationFrame(this.raf);this.raf=0;this.closeLivery(false);this.el.close();this.thumbs.dispose()
   if(this.G?.screen)this.G.screen.userData.auto=true
   this.onClose?.(this.id)
@@ -251,16 +295,15 @@ export class Workshop{
   if(this.renderer)return
   const stage=this.$('wsStage'),cv=document.createElement('canvas')
   const ctx=cv.getContext('webgl2',{antialias:true,powerPreference:'high-performance'});if(!ctx)throw Error('WebGL 2 is unavailable')
-  const dbg=ctx.getExtension('WEBGL_debug_renderer_info')
-  this.low=!dbg||/swiftshader|llvmpipe|software|microsoft basic|virtualbox/i.test(ctx.getParameter(dbg.UNMASKED_RENDERER_WEBGL))
-  if(/[?&]hq=1(&|$)/.test(location.search))this.low=false
+  // Full showroom quality on every device (see world.js); ?lowpower=1 is for automated tests only.
+  this.low=/[?&]lowpower=1(&|$)/.test(location.search)
   const r=this.renderer=new T.WebGLRenderer({canvas:cv,context:ctx,antialias:true})
   r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1;r.shadowMap.enabled=!this.low;r.shadowMap.type=T.PCFSoftShadowMap
   stage.prepend(cv)
   this.detail=this.low?0:2
   this.G=buildGarage(r,{quality:this.low?0:innerWidth*innerHeight*devicePixelRatio**2>4.5e6?2:1})
   this.cam=new T.PerspectiveCamera(38,1,.05,90)
-  this.rig=new CameraRig(this.cam,cv,this.G);this.rig.autoOrbit(this.orbit)
+  this.rig=new CameraRig(this.cam,cv,this.G);this.rig.autoOrbit(this.orbit);this.setLight(this.light)
   this.figures=new T.Group();this.G.scene.add(this.figures)
   new ResizeObserver(()=>this.resize()).observe(stage);this.resize()
   this.loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -273,6 +316,18 @@ export class Workshop{
   // The panel covers the left of the stage: shift the projection so the car centres in the open area.
   const panel=this.el.querySelector('.ws-panel'),pw=panel&&w>900?panel.getBoundingClientRect().right-st.getBoundingClientRect().left:0
   if(pw>0)this.cam.setViewOffset(w,h,-pw*.5,0,w,h);else this.cam.clearViewOffset()
+  // Narrow screens: the controls sheet covers the lower half. Frame the car, a little smaller, in the
+  // strip between the top toolbars and the sheet (photo mode hides the sheet and uses the full view).
+  if(w<=900){
+   const r=st.getBoundingClientRect(),vis=e=>e&&e.offsetParent&&getComputedStyle(e).display!=='none'
+   const sheet=[this.el.querySelector('.ws-rail'),panel].filter(vis).map(e=>e.getBoundingClientRect().top-r.top)
+   const top=Math.max(0,...['.ws-tools','.ws-cams'].map(q=>this.el.querySelector(q)).filter(vis).map(e=>e.getBoundingClientRect().bottom-r.top))
+   const bottom=sheet.length?Math.min(...sheet):h,open=bottom-top
+   if(sheet.length&&open>80){
+    const z=Math.max(.42,Math.min(1,open/(h*.6))),cy=top+open*.56
+    this.cam.setViewOffset(w*z,h*z,-.5*w*(1-z),.5*h*z-cy,w,h)
+   }
+  }
   this.cam.updateProjectionMatrix()
  }
  async loadCar(id){
@@ -311,7 +366,20 @@ export class Workshop{
    if(!this.el.open)return
    const dt=Math.min(.1,(now-last)/1000);last=now;t+=dt
    const steer=this.cat==='wheels'||this.cat==='brakes'?.65:Math.sin(t*.35)*.12
-   this.car?.update({time:t,speed:0,steer,spin:0,roll:0,pitch:0,heave:0,flash:0,burst:0,braking:false,lights:true})
+   // Engine running in the rev bay: the body rocks on its mounts against the crank's torque
+   // reaction (sharp blips kick it, the limiter shudders it), idles with a firing-rate tremor,
+   // and the exhaust flames come from the same pops the sound engine plays.
+   const e=this.rev?.tick(dt),m=this.engineMount||={roll:0,rv:0,last:0}
+   let heave=0,flash=0,burst=0
+   if(e){
+    const p=e.spec,acc=(e.rpm-(m.last||e.rpm))/Math.max(dt,1e-3)/p.limit;m.last=e.rpm
+    const kick=clamp(acc*.0042,-.02,.02)+(e.limiter?.0025*Math.sin(t*70):0)
+    m.rv+=(kick*90-m.roll*90-m.rv*11)*dt;m.roll+=m.rv*dt
+    const fire=e.rpm/60*(p.key==='rs'?3:p.key==='r8'?5:p.key==='svj'?6:p.key==='gtr'?3:4)
+    heave=Math.sin(t*fire*.5*Math.PI)*.0007*(1.4-e.rpm/p.limit)
+    flash=e.flash;burst=e.burst
+   }else{m.roll*=Math.exp(-dt*6);m.rv=0;m.last=0}
+   this.car?.update({time:t,speed:0,steer,spin:0,roll:m.roll,pitch:-m.roll*.25,heave,flash,burst,braking:false,lights:true})
    for(const f of this.figures.children)animateFigure(f,t)
    this.G.update(dt,t);this.rig.update(dt)
    this.renderer.render(this.G.scene,this.cam)
@@ -320,7 +388,47 @@ export class Workshop{
   }
   cancelAnimationFrame(this.raf);this.raf=requestAnimationFrame(step)
  }
+ // Before / after: the saved build on the car, then back to the changes being previewed.
+ compare(on){
+  on=!!on&&!!this.car;this.comparing=on
+  const b=this.$('wsCompare');b?.classList.toggle('on',on);b?.setAttribute('aria-pressed',on)
+  const ba=this.$('wsBA');ba.hidden=!on;if(on)ba.innerHTML='<b>BEFORE</b><span>'+(this.dirty()?'Saved build · your changes are hidden':'No unsaved changes')+'</span>'
+  if(this.car)applyBuild(this.car,on?this.base:this.draft,this.id,{detail:this.detail})
+ }
+ // Lighting presets for the garage: intensity and colour of the rig, exposure and reflections.
+ setLight(i){
+  this.light=i;const P=LIGHTS[i],G=this.G
+  this.el.querySelectorAll('[data-act=light]').forEach(x=>x.textContent='Light · '+P.name)
+  if(!G)return
+  let n=0
+  for(const l of G.lights.children){
+   if(!l.isLight)continue
+   const u=l.userData.base??={i:l.intensity,c:l.color.clone(),g:l.groundColor?.clone()}
+   const key=l.isSpotLight&&!n++,k=l.isHemisphereLight?P.hemi:key?P.key:l.isSpotLight?P.spot:P.hemi
+   l.intensity=u.i*k;l.color.copy(u.c)
+   if(P.colors&&l.isSpotLight&&!key)l.color.setHex(P.colors[n%P.colors.length])
+   else if(P.tint)l.color.lerp(new T.Color(l.isHemisphereLight?P.hemiTint??P.tint:P.tint),.72)
+  }
+  this.renderer.toneMappingExposure=P.exp;G.scene.environmentIntensity=P.env
+ }
+ photo(on){
+  this.el.classList.toggle('ws-photo',on)
+  if(on){this.compare(false);this.rig?.goTo('overview',1.2)}
+  requestAnimationFrame(()=>this.resize())
+ }
+ capture(){
+  const r=this.renderer;if(!r)return
+  r.render(this.G.scene,this.cam)
+  r.domElement.toBlob(b=>{
+   if(!b)return toast({tag:'PHOTO',title:'Capture failed'})
+   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='redline-nine-'+specs[this.id].key+'-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.png'
+   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+   toast({tag:'PHOTO SAVED',title:specs[this.id].label,body:r.domElement.width+' × '+r.domElement.height+' PNG'})
+  },'image/png')
+  const f=this.$('wsFlash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go')
+ }
  preview(){
+  if(this.comparing)this.compare(false)
   if(this._pv)return
   this._pv=requestAnimationFrame(()=>{this._pv=0;if(this.car)applyBuild(this.car,this.draft,this.id,{detail:this.detail});this.renderBar()})
  }
@@ -340,8 +448,12 @@ export class Workshop{
     const go=()=>this.setCar((this.id+(+D.d)+specs.length)%specs.length)
     if(this.dirty())return this.modal({title:'Switch car?',body:'Unpurchased changes on this car will be discarded.',ok:'Switch',cancel:'Stay',run:go})
     return go()}
-   case 'turntable':this.turn=!this.turn;this.G?.setTurntable(this.turn);b.classList.toggle('on',this.turn);return
-   case 'orbit':this.orbit=!this.orbit;this.rig?.autoOrbit(this.orbit);b.classList.toggle('on',this.orbit);return
+   case 'turntable':this.turn=!this.turn;this.G?.setTurntable(this.turn);this.el.querySelectorAll('[data-act=turntable]').forEach(x=>x.classList.toggle('on',this.turn));return
+   case 'orbit':this.orbit=!this.orbit;this.rig?.autoOrbit(this.orbit);this.el.querySelectorAll('[data-act=orbit]').forEach(x=>x.classList.toggle('on',this.orbit));return
+   case 'compare':this.compare(!this.comparing);return
+   case 'light':this.setLight((this.light+1)%LIGHTS.length);return
+   case 'photo':this.photo(!this.el.classList.contains('ws-photo'));return
+   case 'shoot':this.capture();return
    case 'revert':this.draft=clone(this.base);this.preview();this.render();return
    case 'buy':return this.buy()
    case 'set':{

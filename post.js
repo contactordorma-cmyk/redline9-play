@@ -94,6 +94,24 @@ const Sanitize={
   float l=max(c.r,max(c.g,c.b));if(l>uMax)c.rgb*=uMax/l;
   gl_FragColor=vec4(max(c.rgb,vec3(0.)),c.a);
  }`}
+// GTAO renders the scene once more with a normal/depth override material. Three's pass only hides
+// points and lines there, so cut-out foliage, the sky dome, decals and translucent spray were drawn
+// as solid geometry: the sky turned black, trees vanished and spray quads became dark boxes.
+// Anything that is not opaque, solid surface stays out of the AO pre-pass.
+const skipAO=m=>m&&(m.transparent||m.alphaTest>0||m.depthWrite===false||m.side===T.BackSide)
+class SceneAO extends GTAOPass{
+ overrideVisibility(){
+  const cache=this._visibilityCache
+  this.scene.traverse(o=>{
+   cache.set(o,o.visible)
+   if(!o.visible)return
+   if(o.isPoints||o.isLine||o.isSprite||o.userData.noAO||o.renderOrder<0){o.visible=false;return}
+   const m=o.material
+   if(m&&(Array.isArray(m)?m.every(skipAO):skipAO(m)))o.visible=false
+  })
+ }
+}
+
 class ShaderStage extends Pass{
  constructor(def){super();this.material=new T.ShaderMaterial({uniforms:T.UniformsUtils.clone(def.uniforms),vertexShader:def.vertexShader,fragmentShader:def.fragmentShader});this.quad=new FullScreenQuad(this.material)}
  render(r,write,read){this.material.uniforms.tDiffuse.value=read.texture;if(this.renderToScreen)r.setRenderTarget(null);else{r.setRenderTarget(write);if(this.clear)r.clear()}this.quad.render(r)}
@@ -111,7 +129,7 @@ export class Post{
   this.tap=new DepthTap();c.addPass(this.tap)
   this.sanitize=new ShaderStage(Sanitize);c.addPass(this.sanitize)
   if(preset.gtao){
-   this.gtao=new GTAOPass(scene,camera,size.x,size.y)
+   this.gtao=new SceneAO(scene,camera,size.x,size.y)
    this.gtao.blendIntensity=preset.gtaoIntensity??.85
    this.gtao.updateGtaoMaterial({radius:.55,distanceExponent:1.4,thickness:1.2,scale:1,samples:12})
    this.gtao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:6,rings:2,samples:12})

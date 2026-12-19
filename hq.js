@@ -3,7 +3,7 @@
 // Lamp glows, exhaust flames and the garage vapour follow the real lamps and tailpipes, as
 // measured on each model with Tools/cars/probe.mjs. Only placement and body size live here:
 // power.js (engine, gearing and every value the audio reads) is left untouched.
-import {specs} from './power.js?v=9'
+import {specs} from './power.js?v=10'
 export const HQ={
  svj:{size:[4.943,2.098],look:{tail:2.26,lampY:.8,lampX:.74,signalX:.83,jet:.286,jetY:.62,jetZ:2.36,vapour:.286,cone:.286,coneY:.62,coneZ:2.34}},
  gtr:{look:{tail:2.23,lampY:.89,lampX:.62,signalX:.7,jet:.71,pair:.574,jetY:.33,jetZ:2.26,vapour:.64}},

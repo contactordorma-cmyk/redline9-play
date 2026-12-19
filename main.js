@@ -1,34 +1,36 @@
-import {specs} from './power.js?v=9'
-import {garage,defaults,store,read,book,log,fmt,speed} from './garage.js?v=11'
-import {Drive,mult} from './drive.js?v=9'
-import {AudioMotor} from './sound.js?v=12'
+import {specs} from './power.js?v=10'
+import {garage,defaults,store,read,book,log,fmt,speed} from './garage.js?v=12'
+import {Drive,mult} from './drive.js?v=10'
+import {AudioMotor} from './sound.js?v=13'
 import {installDebugHud} from './debug-hud.js?v=2'
-import {Graphics} from './graphics.js?v=10'
-import {HUD} from './display.js?v=10'
-import {loadInterior} from './cabin.js?v=10'
+import {Graphics} from './graphics.js?v=11'
+import {HUD} from './display.js?v=11'
+import {loadInterior} from './cabin.js?v=11'
 import {profile,commit,inverse,onChange,saveInfo} from './profile.js?v=9'
 import {runTracker,onEconomy,levelProgress,setCarNames,grant,track,eventRecord,challenges} from './economy.js?v=1'
-import {ComboHUD,toast,celebrateUnlock} from './hud-combo.js?v=1'
-import {EVENT_BY,EventRun,reward,format,DIFFICULTY,MEDALS} from './events.js?v=1'
-import {Career} from './career.js?v=1'
-import {Workshop} from './workshop.js?v=2'
+import {ComboHUD,toast,celebrateUnlock} from './hud-combo.js?v=2'
+import {EVENT_BY,EventRun,reward,format,DIFFICULTY,MEDALS} from './events.js?v=2'
+import {Career} from './career.js?v=2'
+import {Workshop} from './workshop.js?v=3'
 import {bindingEditor} from './controls.js?v=1'
-import {applyBuild} from './mods.js?v=2'
+import {applyBuild} from './mods.js?v=3'
 import {getBuild} from './shop.js?v=2'
 import {Photo} from './photo.js?v=8'
 const $=id=>document.getElementById(id)
 const hud=new HUD($('hud'),$('cockpit')),sound=new AudioMotor()
 let state='menu',route=0,muted=false,drive,world,keys={},stamp=0,hide=0,timer=0,lastRead='',setting={...defaults,...read('settings',{})}
 const alias={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD',ShiftRight:'KeyE',ShiftLeft:'KeyQ'}
-const TIMES=['Day','Sunset','Night','Cycle'],WEATHER=['Clear','Rain','Storm']
+import {CONDITIONS,conditionOf,legacyOf} from './atmos.js?v=2'
+import {thunder} from './thunder.js?v=1'
+import {TIERS} from './damage.js?v=1'
+import {initMenu} from './menu3.js?v=1'
 let safe=false,keymap=inverse(),pad={},padPrev=[],photo=null,workshop=null
 Object.defineProperty(setting,'assist',{get:()=>profile.assist,enumerable:false})
 const fmtPC=n=>Math.floor(n).toLocaleString('en-US')
 // Wallet chip: Redline Tokens, level and XP progress (menu and garage).
-function wallet(){
- const L=levelProgress(),html='<b>'+fmtPC(profile.rt)+'</b> RT<span class="lv"><em>'+(profile.prestige?'P'+profile.prestige+' · ':'')+'LV '+L.level+'</em><i style="--p:'+(L.frac*100).toFixed(1)+'%"></i></span>'
- const w=$('wallet');if(w)w.innerHTML=html
-}
+// (The Phase 3 player card in menu3.js draws it; this keeps the old call sites.)
+function wallet(){menuUI?.side()}
+let menuUI=null
 onChange(wallet)
 setCarNames(specs.map(s=>({key:s.key,label:s.label})))
 const combo=new ComboHUD()
@@ -43,9 +45,14 @@ onEconomy((kind,d)=>{
  wallet()
 })
 if(saveInfo.loadedFrom?.startsWith('backup'))setTimeout(()=>toast({tag:'SAVE RESTORED',title:'Progress recovered from a backup',body:'The main save was damaged; your latest backup was loaded.',rarity:'rare',ms:7000}),800)
-try{safe=localStorage.getItem('redline-graphics')==='compatibility'}catch{}
+// Phase 3: the game always starts in Cinematic 3D. An older saved "compatibility" choice is cleared;
+// Compatibility is now only a per-session choice (G key / Settings) or ?graphics=compatibility.
+try{localStorage.removeItem('redline-graphics')}catch{}
 if(new URLSearchParams(location.search).get('graphics')==='compatibility')safe=true
+// Every save moves to the Cinematic preset once; after that the player's own choice is kept.
+if(!setting.cinematic){setting.quality=4;setting.cinematic=1;store('settings',setting)}
 let motorClock=0,physicsAt=0,mixAt=0
+let runBest=null,wreckShown=false,cardShown=false,tierShown=0
 let notified,previous,saveAt=0,fps=0,frameCount=0,frameStart=0,preview,revTime,revFrame,previewStart,held=false
 const pick=garage(setting,stopPreview)
 function stopPreview(){
@@ -88,12 +95,26 @@ rev.onkeydown=e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();audi
 rev.onkeyup=()=>held=false
 function settings(){
  store('settings',setting);$('quality').selectedIndex=setting.quality;$('counter').textContent=setting.counter?'On':'Off';$('hands').textContent=setting.hands===false?'Off':'On'
- $('graphics').textContent=safe||world?.blocked?'Compatibility':world?.ready?'3D':'Auto'
+ $('graphics').textContent=safe||world?.blocked?'Compatibility':'Cinematic 3D'
  $('graphics').disabled=!!world?.blocked
  $('graphics').setAttribute('aria-pressed',String(safe||!!world?.blocked))
- $('tod').textContent=TIMES[setting.tod??0];$('weather').textContent=WEATHER[setting.weather??0]
+ gfxNote()
+ $('sky').textContent=CONDITIONS[conditionOf(setting)].name
  $('trans').textContent=setting.automatic?'Automatic':'Manual';$('unit').textContent=setting.metric?'KM/H':'MPH';$('density').textContent=['Light','Normal','Heavy'][setting.density]
 }
+// Hardware limits are shown, never hidden behind a silent fallback (graphics.js decides what they are).
+let gfxDismissed='',gfxTimer=0
+function gfxNote(){
+ const el=$('gfxNote'),lim=world?.limit
+ const show=lim&&lim.text!==gfxDismissed
+ el.hidden=!show;el.dataset.kind=lim?.kind||''
+ if(!show)return
+ el.querySelector('span').textContent=lim.text
+ // A slow software GPU is information, not an error: it steps aside after a while.
+ clearTimeout(gfxTimer)
+ if(lim.kind==='software')gfxTimer=setTimeout(()=>{gfxDismissed=lim.text;gfxNote()},14000)
+}
+$('gfxNote').querySelector('button').onclick=()=>{gfxDismissed=world?.limit?.text||'';gfxNote()}
 function notice(msg){$('pop').innerText=msg;$('pop').style.opacity=1;clearTimeout(timer);timer=setTimeout(()=>$('pop').style.opacity=0,1300)}
 function celebrate(id,msg){
  $(id).textContent=msg;$(id).style.animation='none';void $(id).offsetWidth;$(id).style.animation='prize 1.38s both'
@@ -110,8 +131,9 @@ function announce(kind,v){
  if(kind==='bank'){combo.bank(v,tracker?Math.max(0,tracker.rt-before):0);return}
  if(kind==='dropped'){combo.dropped(v);return}
  if(kind==='milestone'){combo.milestone(v);return}
- if(kind==='total'){profile.lifetime.crashes++;document.body.className='run crashed'+(drive?.event?' event':'');clear();if(!muted)sound.fx(kind,v);return}
- if(kind==='zone')notice(drive.city?'BAY CITY':'ALPINE PASS')
+ if(kind==='total'){profile.lifetime.crashes++;document.body.className='run crashed'+(drive?.event?' event':'');clear();if(!muted){sound.fx(kind,v);sound.muffle(true)};return}
+ if(kind==='tier'){tierCall(v);if(!muted&&v>=4)sound.fx('warn',v);return}
+ if(kind==='zone')notice(drive.zone)
  else if(kind==='notice')notice(v)
  else if(!muted)sound.fx(kind,v)
 }
@@ -123,7 +145,8 @@ function envProbe(){
 function clear(){keys={};document.querySelectorAll('.on').forEach(b=>b.classList.remove('on'))}
 function draw(dt){
  const back=!drive.total&&!!keys.KeyB
- world.draw(drive,dt,back)
+ world.draw(drive,drive.total?dt*(drive.timeScale??1):dt,back)
+ const atm=world.graphics?.atmos;if(atm&&!atm.onThunder)atm.onThunder=(delay,power,near)=>{if(!muted)thunder(sound,delay,power,near)}
  hud.draw(drive,back,drive.cam===1&&!back?world.base.rearPreview(drive):null)
  $('damage').style.opacity=drive.hurt*.66
  const name=drive.zone
@@ -138,7 +161,8 @@ function draw(dt){
  // Valved exhaust: quiet when cruising, open above 3,500 rpm under load.
  if(d.spec.valved){const open=d.throttle>.45&&d.rpm>3500;d.spec.exhaustGain+=((open?d.spec.valved:1)-d.spec.exhaustGain)*Math.min(1,dt*6)}
  if(tracker&&performance.now()-trackAt>500){trackAt=performance.now();tracker.tick(d)}
- set('tele','TOP  '+speed(d.peak,setting)+'    ·    DAMAGE  '+Math.floor(d.damage)+'%'+(d.lights?'   ◉':'')+(d.signal===1?'   ▶':d.signal===-1?'   ◀':'')+(d.lineLock?'   LINE LOCK':d.launch?'   LAUNCH':''))
+ damageHud(d)
+ set('teleTxt','TOP  '+speed(d.peak,setting)+'    ·    DAMAGE  '+Math.floor(d.damage)+'%'+(d.lights?'   ◉':'')+(d.signal===1?'   ▶':d.signal===-1?'   ◀':'')+(d.lineLock?'   LINE LOCK':d.launch?'   LAUNCH':''))
  if(d.time>saveAt){saveAt=d.time+1.5;log(d)}
  if(!notified&&previous>0&&d.score>previous){notified=true;celebrate('pb','NEW PERSONAL BEST')}
  frameCount++
@@ -181,8 +205,13 @@ function tick(now){
  const dt=Math.min(Math.max((now-stamp)*.001,0),.22)
  stamp=now;advance(performance.now())
  draw(dt)
- if(drive.total&&drive.elapsed>1.24&&$('total').hidden)finish()
- if(drive.total&&drive.elapsed>4.3){sound.update(drive,false);state='results';clock(false);return}
+ if(drive.total){
+  // TOTALED timeline in real seconds: impact, slow motion and title slam, then the results card.
+  const r=drive.wreckReal||0
+  if(r>.5&&!wreckShown)wreckTitle()
+  if(r>2.4&&!cardShown)finish()
+  if(r>6.4){sound.update(drive,false);state='results';clock(false);return}
+ }
  hide=requestAnimationFrame(tick)
 }
 function payout(d){
@@ -192,24 +221,72 @@ function payout(d){
  tracker=null
  commit()
 }
+// Damage tier readout under the telemetry line, and a call-out when the car drops a tier.
+let dmgKey=''
+function damageHud(d){
+ const i=d.tier||0,t=TIERS[i],key=i+':'+d.event
+ if(key===dmgKey)return;dmgKey=key
+ const el=$('dmg');el.hidden=!i;if(!i)return
+ el.style.setProperty('--tc',t.color);$('dmgName').textContent=t.name.replace(' DAMAGE','')
+ $('dmgLine').textContent=t.line;el.classList.toggle('mech',i>=4);el.classList.toggle('crit',i>=5)
+ el.querySelectorAll('.dmgBar i').forEach((b,k)=>b.classList.toggle('on',k<i))
+}
+function tierCall(i){
+ const t=TIERS[i],el=$('tierCall');if(!t||i<1)return
+ el.style.setProperty('--tc',t.color);el.querySelector('b').textContent=t.name;el.querySelector('small').textContent=t.line
+ el.classList.remove('go');void el.offsetWidth;el.classList.add('go')
+}
+function impactText(d){
+ const b=d.impact;if(!b)return ''
+ const where=b.car?(b.front>0?'Rear-ended traffic':'Hit from behind'):b.glance?'Wall strike':'Barrier impact'
+ return where+'  ·  '+speed(b.speed,setting)+'  ·  '+(d.zone||'').toUpperCase()
+}
+function wreckTitle(){
+ wreckShown=true;const d=drive
+ $('endKicker').textContent=d.event?d.event.e.name.toUpperCase()+'  ·  RUN OVER':'VEHICLE DESTROYED'
+ $('endTitle').textContent='TOTALED';$('endSub').textContent=impactText(d)
+ $('summary').innerHTML='';$('endRewards').innerHTML=''
+ const t=$('total');t.classList.remove('evt','card');t.classList.add('wreck');t.hidden=false
+}
 function finish(){
- const rt=tracker?.rt||0,xp=tracker?.xp||0
+ if(!wreckShown)wreckTitle()
+ cardShown=true
+ const rt=tracker?.rt||0,xp=tracker?.xp||0,banked=drive.banked||0
  payout(drive);log(drive,true)
- const d=drive,a=book.best[specs.length]
- $('endTitle').textContent=d.event?'TOTALLED  ·  '+d.event.e.name.toUpperCase():'TOTALED'
- $('endRewards').innerHTML='<span>+'+fmt(rt)+' <small>RT</small></span><span>+'+fmt(xp)+' <small>XP</small></span>'+(d.dropped?'<span class="lost">−'+fmt(d.dropped)+' <small>COMBO LOST</small></span>':'')
- $('summary').innerHTML=[['SCORE',fmt(d.score),fmt(a[0])],['TOP SPEED',speed(d.peak,setting),speed(a[1],setting)],['PASSED',d.passes,a[2]],['STREAK',d.best,a[3]]].map(([n,k,b])=>'<div>'+n+'<strong>'+k+'</strong><small>BEST '+b+'</small></div>').join('')
- $('total').hidden=false;$('restart').focus({preventScroll:true})
+ const d=drive,all=runBest?.all||book.best[specs.length],car=runBest?.car||book.best[d.id]
+ // stats: [score, top speed, passes, best streak, combo multiplier, metres, time]
+ const cell=(name,value,i,best,fmtBest)=>{
+  const v=d.stats[i],rec=v>0&&v>all[i]?'<em class="rec">NEW RECORD</em>':v>0&&v>car[i]?'<em class="rec car">CAR BEST</em>':'<small>BEST '+fmtBest(Math.max(all[i],v))+'</small>'
+  return '<div>'+name+'<strong>'+value+'</strong>'+rec+'</div>'
+ }
+ $('summary').innerHTML=[
+  cell('SCORE',fmt(d.score),0,all,fmt),
+  cell('PASSES',d.passes,2,all,String),
+  cell('BEST COMBO',d.best+'<small> · '+mult(d.best)+'×</small>',3,all,String),
+  cell('TOP SPEED',speed(d.peak,setting),1,all,v=>speed(v,setting))
+ ].join('')
+ $('endRewards').innerHTML='<span>+'+fmt(rt)+' <small>RT BANKED</small></span><span>+'+fmt(xp)+' <small>XP</small></span>'+
+  (banked?'<span>'+fmt(banked)+' <small>COMBO PTS BANKED</small></span>':'')+
+  (d.dropped?'<span class="lost">−'+fmt(d.dropped)+' <small>COMBO PTS LOST</small></span>':'')
+ $('total').classList.add('card');$('restart').focus({preventScroll:true})
 }
 $('restart').onclick=()=>{menu();if(lastEvent)startEvent(lastEvent.id,lastEvent.diff);else startRun()}
-$('change').onclick=()=>{menu();pick((setting.car+1)%specs.length);$('choose').children[setting.car].focus()}
-$('home').onclick=()=>{lastEvent=null;menu()}
+// Garage: back to the menu and straight into the workshop for this car.
+$('home').onclick=()=>{lastEvent=null;menu();$('shopBtn').click()}
+// Continue: a fresh car where the wreck stopped (a new run; the last one is already paid out),
+// or, after an event result, back to the menu.
+$('cont').onclick=()=>{
+ const d=drive,at=d?.total&&!d.event?(d.roam?{x:d.x,n:d.n,heading:d.heading}:{s:d.s,offset:d.offset}):null
+ lastEvent=null;menu()
+ if(at)startRun(null,at)
+}
 $('quality').onchange=()=>{setting.quality=$('quality').selectedIndex;settings();if(state==='paused')draw(0)}
 $('hands').onclick=()=>{setting.hands=setting.hands===false;settings()}
 // Time of day and weather are read live by the 3D world (atmos.js), so they also change mid-run.
-function skyStep(kind){if(kind==='tod')setting.tod=((setting.tod??0)+1)%4;else setting.weather=((setting.weather??0)+1)%3;settings();return kind==='tod'?TIMES[setting.tod]:WEATHER[setting.weather]}
-$('tod').onclick=()=>skyStep('tod')
-$('weather').onclick=()=>skyStep('weather')
+// One Conditions setting (atmos.js presets); tod/weather are kept in step for challenges that read them.
+function skyStep(dir){const n=CONDITIONS.length,i=(conditionOf(setting)+dir+n)%n;setting.sky=i;Object.assign(setting,legacyOf(i));settings();return CONDITIONS[i].name}
+$('sky').onclick=()=>skyStep(1)
+
 $('counter').onclick=()=>{setting.counter=!setting.counter;if(!setting.counter)$('perf').textContent='';settings()}
 function play(){
  $('panel').close();clear();state='drive';clock(true)
@@ -221,14 +298,14 @@ function panel(){
  stopPreview()
  if(state==='drive'){state='paused';clock(false);cancelAnimationFrame(hide);clear();sound.update(drive,false)}
  const home=state==='menu'
- $('ptitle').textContent=home?'Controls':'Paused'
+ $('ptitle').textContent=home?'Settings':'Paused'
  $('resume').textContent=home?'Done':'Resume'
  $('panel').showModal();$('panel').scrollTop=0
 }
 function done(){if(state==='paused')play();else $('panel').close()}
 function menu(){
  if(drive){payout(drive);log(drive,true)}
- $('total').hidden=true;$('total').classList.remove('evt');pick(setting.car)
+ $('total').hidden=true;$('total').classList.remove('evt','wreck','card');pick(setting.car);sound.muffle?.(false)
  $('eventHud').hidden=true;document.body.classList.remove('event')
  
  state='menu';clock(false);clear();cancelAnimationFrame(hide);sound.update(drive,false);$('panel').close();document.body.className='home'
@@ -237,9 +314,8 @@ function menu(){
 function changeGraphics(){
  if(state==='load')return
  if(world?.blocked){if(state==='drive')notice('COMPATIBILITY GRAPHICS');return}
- // The shortcut always gives a driver a way to recover the road mid-run.
+ // An explicit player choice for this session only; the next launch is Cinematic 3D again.
  safe=!safe
- try{localStorage.setItem('redline-graphics',safe?'compatibility':'auto')}catch{}
  if(world){
   world.preferSafe=safe
   if(!safe&&!world.blocked)world.prepare(false).then(settings)
@@ -249,7 +325,7 @@ function changeGraphics(){
  if(state==='drive')notice($('graphics').textContent.toUpperCase()+' GRAPHICS')
 }
 $('graphics').onclick=changeGraphics
-async function startRun(ev=null){
+async function startRun(ev=null,at=null){
  if(state!=='menu'||$('panel').open)return
  if(!(ev instanceof EventRun))ev=null
  loadInterior(setting.car);stopPreview();state='load';clear();document.activeElement.blur()
@@ -268,6 +344,8 @@ async function startRun(ev=null){
  const keepDensity=setting.density
  if(ev&&ev.e.density!=null)setting.density=ev.e.density
  drive=new Drive(ev?ev.e.route:route,setting,announce)
+ if(at){drive.respawnAt(at);setTimeout(()=>notice('TOWED  ·  FRESH CAR'),400)}
+ runBest={all:book.best[specs.length].slice(),car:book.best[setting.car].slice()};wreckShown=cardShown=false;dmgKey=''
  setting.density=keepDensity
  tracker=runTracker(specs[setting.car],envProbe,{traffic:!ev||ev.e.type==='traffic'||ev.e.type==='endurance'});combo.reset()
  if(ev){ev.spec=drive.spec;drive.event=ev;ev.attach(drive);$('eventHud').hidden=false;document.body.classList.add('event');document.body.dataset.etype=ev.e.type}
@@ -309,8 +387,8 @@ function action(code){
  if(state!=='drive'||drive.total)return
  switch(code){
  case 'KeyL':drive.lights=!drive.lights;notice(drive.lights?'HEADLIGHTS ON':'HEADLIGHTS OFF');break
- case 'KeyT':notice('TIME  '+skyStep('tod').toUpperCase());break
- case 'KeyY':notice('WEATHER  '+skyStep('weather').toUpperCase());break
+ case 'KeyT':notice(skyStep(1).toUpperCase());break
+ case 'KeyY':notice(skyStep(-1).toUpperCase());break
  case 'KeyV':case 'KeyZ':{let l=code==='KeyZ'?-1:1;drive.signal=drive.signal===l?0:l;break}
  case 'KeyX':if(drive.roam){if(drive.speed>.65)notice('STOP TO CHANGE DIRECTION');else{drive.reverse=!drive.reverse;drive.gear=1;notice(drive.reverse?'REVERSE   /   W':'DRIVE')}}break
  case 'Tab':if(drive.roam)drive.map=!drive.map;break
@@ -325,8 +403,11 @@ function action(code){
  }
 }
 window.addEventListener('keydown',e=>{
- if($('board').open)return
- if(drive?.total&&state!=='menu'){if(e.code==='Enter'&&!$('total').hidden&&e.target===document.body)$('restart').click();return}
+ if($('board').open||workshop?.el.open)return
+ if(drive?.total&&state!=='menu'){
+  const onCard=e.target===document.body||e.target.closest?.('#total')
+  if(cardShown&&onCard){if(e.code==='Enter'&&e.target===document.body)$('restart').click();else if(e.code==='KeyG')$('home').click();else if(e.code==='KeyC')$('cont').click()}
+  return}
  if(e.metaKey||e.altKey||e.ctrlKey)return
  if(e.code==='Escape'&&$('panel').open)return
  const code=keymap[e.code]||alias[e.code]||e.code
@@ -374,17 +455,21 @@ function openPhoto(){
  state='photo';clock(false);cancelAnimationFrame(hide);clear();sound.update(drive,false)
  photo=new Photo(world,drive,()=>{photo=null;state='paused';play()})
 }
-$('shopBtn').onclick=()=>{
+function openWorkshop(rail){
  if(state!=='menu')return
  stopPreview();workshop??=new Workshop()
- workshop.open(setting.car,id=>{pick(id??setting.car);wallet()})
+ workshop.open(setting.car,id=>{pick(id??setting.car);wallet()},{sound,Drive,settings:setting,specs,muted:()=>muted},{rail})
 }
+$('shopBtn').onclick=()=>openWorkshop()
 bindingEditor($('bindings'),()=>{keymap=inverse()})
-$('careerBtn').onclick=()=>{
+function openCareer(tab){
  if(state!=='menu')return
  stopPreview();careerUI??=new Career({specs,onEvent:(id,diff)=>{careerUI.close();startEvent(id,diff)},car:()=>setting.car})
- careerUI.open(()=>{wallet();pick(setting.car)})
+ careerUI.tab=tab||'events';careerUI.open(()=>{wallet();pick(setting.car)})
 }
+$('careerBtn').onclick=()=>openCareer('events')
+menuUI=initMenu({setting,pick,startRun:()=>{lastEvent=null;startRun()},openWorkshop,openCareer,openSettings:()=>panel(),toast,settings:()=>settings(),
+ setSky:i=>{setting.sky=i;Object.assign(setting,legacyOf(i));settings()}})
 $('bankBtn').onpointerdown=e=>{e.preventDefault();action('KeyK')}
 // ---------- Events ----------
 function startEvent(id,diff=0){
@@ -418,7 +503,8 @@ function endEvent(){
   ...(t?[['TARGETS','<i class="m1">'+format(e,t[0])+'</i> <i class="m2">'+format(e,t[1])+'</i> <i class="m3">'+format(e,t[2])+'</i>','BRONZE · SILVER · GOLD']]:[['RIVAL',run.win?'BEATEN':'AHEAD','GOLD = WIN']])]
   .map(([n,k,b])=>'<div>'+n+'<strong>'+k+'</strong><small>'+b+'</small></div>').join('')
  $('endRewards').innerHTML='<span class="medal m'+m+'">'+MEDALS[m]+'</span><span>+'+fmt(rt)+' <small>RT</small></span><span>+'+fmt(xp)+' <small>XP</small></span>'+(first?'<span class="first">FIRST GOLD ×3</span>':'')
- $('total').classList.add('evt');$('total').hidden=false;$('eventHud').hidden=true;$('restart').focus({preventScroll:true})
+ $('endKicker').textContent='EVENT RESULT';$('endSub').textContent=''
+ $('total').classList.remove('wreck');$('total').classList.add('evt','card');$('total').hidden=false;$('eventHud').hidden=true;$('restart').focus({preventScroll:true})
  document.body.className='run results'
 }
 function assists(){
@@ -428,6 +514,6 @@ function assists(){
 for(const [id,k] of [['tc','tc'],['esc','esc'],['driftAssist','drift']])$(id).onclick=()=>{profile.assist[k]=!profile.assist[k];commit();assists()}
 assists();wallet()
 // Read-only hooks for automated tests (Tests/expansion-test.mjs).
-window.__redline={get drive(){return drive},get state(){return state},sound,get world(){return world},profile}
+window.__redline={get drive(){return drive},get state(){return state},sound,get world(){return world},get workshop(){return workshop},profile}
 // F3 / ` : developer HUD (telemetry, camera, renderer, active audio stems, bus meters)
 window.__redline.debugHud=installDebugHud(()=>window.__redline)
