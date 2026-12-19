@@ -90,7 +90,7 @@ export function motion(d,dt,key,slope){
  d.hurt=Math.max(0,d.hurt-dt*1.65);d.jolt*=Math.exp(-dt*5.7)
  if(d.gas&&!open){
   if(tt&&d.boost>.25&&d.rpm>2900)d.emit(p.dvSound,d.boost)
-  if(p.pops&&d.rpm>p.limit*.66)pop(d,.85)
+  if(p.pops&&d.rpm>p.limit*(p.popAt||.66))pop(d,.85)
  }
  d.gas=open;d.throttle=chase(d.throttle,+open,open?p.throttleRate:15,dt)
  d.steer=chase(d.steer,steer,(steer?7.7:12.4)*p.steering/(1+u*.32),dt)

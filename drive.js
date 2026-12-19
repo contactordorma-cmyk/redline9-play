@@ -12,16 +12,25 @@ export function frame(s){
 }
 export const point=(p,l,h=0)=>[p.x+l*p.cos,p.y+h,p.z+l*p.sin]
 import {setup,motion,shift} from './power.js?v=9'
-import {PC,HIGH_SPEED} from './profile.js?v=9'
 import {place,populate,tickCity,roam,pose} from './island.js?v=7'
 const {sin,cos,abs,max,min,sign}=Math
-export const mult=n=>n>=50?10:n>=20?5:n>=10?3:n>=5?2:1
+// Traffic scoring (Phase 2). Base points by speed plus a close / precision
+// bonus bank straight into the protected score. The combo multiplier's extra
+// points and the streak milestones collect in an unbanked combo pool that
+// banks when the combo window lapses; a collision wipes only that pool.
+// Each car scores once, and stopped traffic never scores.
+export const TIERS=[[0,1],[5,1.5],[10,2],[15,3],[25,4],[35,5],[50,8],[75,10]]
+export const mult=n=>{let m=1;for(const t of TIERS)if(n>=t[0])m=t[1];return m}
+export const nextTier=n=>TIERS.find(t=>t[0]>n)||null
+export const MILESTONES={5:250,10:500,25:1500,50:4000,100:10000}
+export const PASS={standard:25,high:75,veryHigh:150,close:100,precision:200,highAt:36,veryHighAt:55,closeGap:.92,precisionGap:.3,minTraffic:2.5}
+export const WINDOW=8
 export class Drive{
  constructor(route,settings,emit){
  this.settings=settings;this.emit=emit;this.route=route;this.roam=route===2;this.id=settings.car||0
  this.origin=this.s=start(route===1?1:0);this.time=0;this.meters=0;this.passes=0;this.best=0;this.streak=0;this.risk=0
  this.score=this.peak=this.survival=this.damage=this.next=this.offset=this.cam=this.elapsed=this.signal=this.scrape=0
- this.credits=0;this.tally={};this.driftBest=0;this.zone=route?'BAY CITY':'ALPINE PASS';this.city=!!route;this.map=false;this.lights=false;this.traffic=[]
+ this.credits=0;this.pool=0;this.comboBase=0;this.banked=0;this.bestBank=0;this.combo=0;this.dropped=0;this.tally={};this.driftBest=0;this.zone=route?'BAY CITY':'ALPINE PASS';this.city=!!route;this.map=false;this.lights=false;this.traffic=[]
  setup(this);if(this.roam)place(this)
  this.buildTraffic()
  }
@@ -48,7 +57,7 @@ export class Drive{
  shift(dir){shift(this,dir)}
  reset(){
  if(this.total)return
- setup(this);this.streak=0;this.score=max(0,this.score-250);this.cool=.45;this.offset=0
+ setup(this);this.drop('reset');this.cool=.45;this.offset=0
  if(this.roam)place(this)
  if(this.roam){
   while(this.traffic.some(c=>Math.hypot(c.x-this.x,c.n-this.n)<9)&&this.n< -355)this.n+=12
@@ -62,16 +71,37 @@ export class Drive{
  award(c,gap){
  if(c.passed||this.total||this.cool>.05||this.reverse||this.speed<3)return
  c.passed=true
- const speed=this.speed
- let points=speed>55?500:speed>36?250:100,tag='OVERTAKE',credit=speed>HIGH_SPEED?PC.highSpeed:PC.overtake,kind=speed>HIGH_SPEED?'highSpeed':'overtake'
- if(gap<.24&&speed>16){points+=1000;tag='NEAR MISS';credit=PC.exceptional;kind='exceptional'}
- else if(gap<.92&&speed>12){points+=750;tag='CLOSE PASS';credit=PC.nearMiss;kind='nearMiss'}
- else if(kind==='highSpeed')tag='HIGH-SPEED PASS'
- this.passes++;this.streak++;this.risk=8
+ // Anti-farm: parked, crashed or light-stopped traffic is not an overtake.
+ if(abs(c.v)<PASS.minTraffic)return
+ const speed=this.speed,P=PASS
+ let base=P.standard,kind='overtake',tag='OVERTAKE'
+ if(speed>P.veryHighAt){base=P.veryHigh;kind='veryHigh';tag='VERY HIGH-SPEED PASS'}
+ else if(speed>P.highAt){base=P.high;kind='highSpeed';tag='HIGH-SPEED PASS'}
+ let bonus=0,style=''
+ if(gap<P.precisionGap&&speed>16){bonus=P.precision;style='exceptional';tag='PRECISION PASS'}
+ else if(gap<P.closeGap&&speed>12){bonus=P.close;style='nearMiss';tag='CLOSE PASS'}
+ this.passes++;this.streak++;this.risk=WINDOW
  this.best=max(this.best,this.streak)
- let m=mult(this.streak);points*=m;this.score+=points
- this.credits+=credit*m;this.tally[kind]=(this.tally[kind]||0)+1
- this.emit('earned',[points,tag,m,m>mult(this.streak-1),credit*m,kind])
+ const m=mult(this.streak),up=m>mult(this.streak-1),milestone=MILESTONES[this.streak]||0
+ const raw=base+bonus,points=Math.round(raw*m)
+ this.score+=raw;this.comboBase+=raw
+ this.pool+=points-raw+milestone;this.combo++
+ this.tally[kind]=(this.tally[kind]||0)+1;if(style)this.tally[style]=(this.tally[style]||0)+1
+ this.emit('earned',[points,tag,m,up,0,style||kind,{base,bonus,milestone,gap,speed,kind,style,streak:this.streak,pool:this.pool}])
+ if(milestone)this.emit('milestone',[this.streak,milestone])
+ }
+ // Bank the live combo pool into the protected score.
+ bank(reason='window'){
+ if(this.pool>0){
+  const p=Math.round(this.pool);this.score+=p;this.banked+=p;this.bestBank=max(this.bestBank,p+this.comboBase)
+  this.emit('bank',[p,this.streak,reason,this.comboBase])
+ }else if(this.comboBase)this.emit('bank',[0,this.streak,reason,this.comboBase])
+ this.pool=0;this.streak=0;this.risk=0;this.combo=0;this.comboBase=0
+ }
+ // A collision ends the combo and wipes everything that was not banked yet.
+ drop(reason='crash'){
+ if(this.pool>0||this.comboBase){const p=Math.round(this.pool);this.dropped+=p;this.emit('dropped',[p,this.streak,reason,this.comboBase])}
+ this.pool=0;this.streak=0;this.risk=0;this.combo=0;this.comboBase=0
  }
  hit(normal,side,frontal,closing,c,front=1){
  if(this.total||this.cool||normal<.85&&closing<2)return
@@ -81,15 +111,15 @@ export class Drive{
  let force=normal+(glance?min(6,abs(closing)*.09):0)
  const severe=!glance&&normal>24&&frontal>.56||normal>36
  this.damage=severe?100:min(99,this.damage+max(1,force*(glance?.55:1.62)))
- this.hurt=clamp(force*.045,.16,1);this.cool=.52;this.streak=this.risk=0;this.jolt=side*clamp(force*.23,.62,5)
+ this.hurt=clamp(force*.045,.16,1);this.cool=.52;this.drop(severe?'total':glance?'scrape':'contact');this.jolt=side*clamp(force*.23,.62,5)
  this.scrape=sign(-side)||1;this.impact={side:this.scrape,front,force,glance,speed:this.speed,at:this.time,car:c}
  if(c)c.passed=true
  if(severe){
   this.total=true;this.cam=0;this.map=false;this.elapsed=0;this.emit("total",force)
  }else{
-  const penalty=min(Math.floor(this.score),Math.ceil(force/5)*50)
-  this.score-=penalty;this.emit('crash',this.hurt)
-  this.emit('notice',(glance?'SCRAPE':'CONTACT')+(penalty?'   −'+penalty:''))
+  // Banked score is protected; the combo pool was already dropped above.
+  this.emit('crash',this.hurt)
+  this.emit('notice',glance?'SCRAPE':'CONTACT')
  }
  }
  contact(c,x,z,a){
@@ -142,15 +172,15 @@ export class Drive{
  this.time+=dt
  const p=this.roam?pose(this.x,this.n,this.heading):frame(this.s),v=motion(this,dt,key,p.slope)
  this.tunnel=!this.roam&&covered(this.s)
- this.peak=max(this.peak,this.speed);this.risk=max(0,this.risk-dt)
- if(!this.risk)this.streak=0
- if(v>2){this.survival+=dt;this.score+=dt*(1.4+v*.067+v*v*.0014)}
+ this.peak=max(this.peak,this.speed)
+ if(this.risk>0){this.risk=max(0,this.risk-dt);if(!this.risk)this.bank('window')}
+ if(v>2){this.survival+=dt;this.score+=dt*(.35+v*.017+v*v*.00035)}
  // Drift scoring: angle x speed while sliding; the chain banks after 0.9 s of grip.
  const ang=abs(this.driftAngle)
- if(ang>.16&&this.speed>8){this.driftChain+=dt*ang*57.3*this.speed*.35;this.driftHold=.9}
+ if(ang>.16&&this.speed>8){this.driftChain+=dt*ang*57.3*this.speed*.0875;this.driftHold=.9}
  else if(this.driftChain>0&&(this.driftHold-=dt)<=0){
   const pts=Math.round(this.driftChain);this.driftChain=0
-  if(pts>=60){const credit=Math.round(pts*PC.driftPer);this.score+=pts;this.credits+=credit;this.driftBest=max(this.driftBest,pts);this.tally.drifts=(this.tally.drifts||0)+1;this.tally.driftPoints=(this.tally.driftPoints||0)+pts
+  if(pts>=15){const credit=0;this.score+=pts;this.driftBest=max(this.driftBest,pts);this.tally.drifts=(this.tally.drifts||0)+1;this.tally.driftPoints=(this.tally.driftPoints||0)+pts
    this.emit('earned',[pts,'DRIFT',1,false,credit,'drift'])}
  }
  if(this.roam){

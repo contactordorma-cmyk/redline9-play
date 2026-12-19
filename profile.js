@@ -1,41 +1,121 @@
-// Persistent player profile: Pass Credits (PC), lifetime stats, ownership,
-// customization, performance upgrades, wardrobe and key bindings.
-// PC is earned only by driving. There are no real-money purchases anywhere.
-const KEY='redline6-profile'
+// Persistent player profile: Redline Tokens (RT), XP and level, prestige,
+// mastery, achievements, challenges, ownership, builds, customization,
+// performance parts, wardrobe and key bindings. RT is earned only by driving.
+// There are no real-money purchases anywhere.
+//
+// Save safety: every write carries a checksum, the last three good saves are
+// kept in rotating backups, and a damaged save falls back to the newest valid
+// backup instead of wiping progress. Version 1 saves (Pass Credits) migrate
+// to version 2 losslessly: 1 PC becomes 1 RT and owned upgrades stay owned.
+import {applyParts,applyAero,applyStance,LEGACY} from './catalog.js?v=1'
+const KEY='redline6-profile',BAK=KEY+'.bak',VERSION=2
 const base=()=>({
- version:1,pc:0,earned:0,character:'jayz',
- lifetime:{passes:0,highSpeed:0,nearMiss:0,exceptional:0,drifts:0,driftPoints:0,meters:0,runs:0,pbs:0,crashes:0},
+ version:VERSION,rt:0,earned:0,spent:0,xp:0,level:1,prestige:0,character:'jayz',
+ lifetime:{passes:0,highSpeed:0,veryHigh:0,nearMiss:0,exceptional:0,drifts:0,driftPoints:0,meters:0,nightMeters:0,stormMeters:0,runs:0,pbs:0,crashes:0,banked:0,bestBank:0,bestStreak:0,topSpeed:0,events:0,wins:0,golds:0,goldTypes:[],purchases:0,dropped:0,redHot:0,cleanSweep:0},
  cust:{},up:{},owned:{watch:['field'],wear:['tee-black','cap-none','shades-none','chain-none']},
  equip:{watch:'field',top:'tee-black',cap:'cap-none',shades:'shades-none',chain:'chain-none'},
- bind:{},pad:{handbrake:0},assist:{tc:true,esc:false,drift:true}
+ bind:{},pad:{handbrake:0},assist:{tc:true,esc:false,drift:true},
+ parts:{},inv:{},mastery:{},ach:{},chal:{},events:{},builds:{},liveries:[],seen:{},
+ created:Date.now(),saved:0,saves:0
 })
+function sum(str){let h=2166136261>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(36)}
+function body(p){const {_sum,...rest}=p;return JSON.stringify(rest)}
+function valid(p){
+ if(!p||typeof p!=='object'||Array.isArray(p))return false
+ if(p.version!==1&&p.version!==VERSION)return false
+ const money=p.version===1?p.pc:p.rt
+ if(typeof money!=='number'||!isFinite(money)||money<0)return false
+ if(p.lifetime&&typeof p.lifetime!=='object')return false
+ if(p._sum&&p._sum!==sum(body(p)))return false
+ return true
+}
+function migrate(p){
+ if(p.version===1){
+  p.rt=Math.max(0,Math.floor(p.pc||0));delete p.pc
+  // Owned v1 upgrade stages become owned v2 parts (see economy.js).
+  p.version=VERSION;p.migratedFrom=1
+ }
+ return p
+}
+function sanitize(p){
+ const n=(v,d=0)=>typeof v==='number'&&isFinite(v)?v:d
+ p.rt=Math.max(0,Math.floor(n(p.rt)));p.xp=Math.max(0,n(p.xp));p.level=Math.min(100,Math.max(1,Math.floor(n(p.level,1))));p.prestige=Math.max(0,Math.floor(n(p.prestige)))
+ for(const k in p.lifetime){const v=p.lifetime[k];if(Array.isArray(v))p.lifetime[k]=v.filter(x=>typeof x==='string').slice(0,32);else p.lifetime[k]=Math.max(0,n(v))}
+ if(!Array.isArray(p.liveries))p.liveries=[]
+ return p
+}
+function parse(raw){try{const p=JSON.parse(raw);return valid(p)?p:null}catch{return null}}
 function load(){
- try{const p=JSON.parse(localStorage.getItem(KEY));if(p&&p.version===1)return deepFill(p,base())}catch{}
- return base()
+ let p=null,from='main'
+ try{p=parse(localStorage.getItem(KEY))}catch{}
+ if(!p){
+  // Damaged or missing: newest valid backup wins.
+  for(let i=0;i<3&&!p;i++){try{const b=parse(localStorage.getItem(BAK+i));if(b){p=b;from='backup'+i}}catch{}}
+  if(p)console.warn('Redline profile restored from',from)
+ }
+ if(!p)return Object.assign(base(),{_loadedFrom:'new'})
+ const out=sanitize(deepFill(migrate(p),base()))
+ out._loadedFrom=from
+ return out
 }
 function deepFill(o,d){for(const k in d){if(o[k]===undefined)o[k]=d[k];else if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k]))deepFill(o[k],d[k])}return o}
 export const profile=load()
-let timer=0
+const loadedFrom=profile._loadedFrom;delete profile._loadedFrom
+export const saveInfo={loadedFrom,lastError:null}
+// Legacy alias: older modules read profile.pc.
+Object.defineProperty(profile,'pc',{get(){return this.rt},set(v){this.rt=v},enumerable:false,configurable:true})
+let timer=0,lastBackup=0
+function write(){
+ try{
+  profile.saved=Date.now();profile.saves=(profile.saves||0)+1
+  const json=body(profile),text=json.slice(0,-1)+',"_sum":"'+sum(json)+'"}'
+  localStorage.setItem(KEY,text)
+  // Rotate backups at most once a minute so a bad write can never replace all of them.
+  if(profile.saved-lastBackup>60000){
+   lastBackup=profile.saved
+   for(let i=2;i>0;i--){const prev=localStorage.getItem(BAK+(i-1));if(prev)localStorage.setItem(BAK+i,prev)}
+   localStorage.setItem(BAK+'0',text)
+  }
+  saveInfo.lastError=null
+ }catch(e){saveInfo.lastError=String(e&&e.message||e)}
+}
 export function save(now=false){
  clearTimeout(timer)
- const w=()=>{try{localStorage.setItem(KEY,JSON.stringify(profile))}catch{}}
- if(now)w();else timer=setTimeout(w,400)
+ if(now)write();else timer=setTimeout(write,400)
+}
+globalThis.addEventListener?.('pagehide',()=>{clearTimeout(timer);write()})
+export function exportSave(){const json=body(profile);return json.slice(0,-1)+',"_sum":"'+sum(json)+'"}'}
+export function importSave(text){
+ const p=parse(text);if(!p)return false
+ const next=sanitize(deepFill(migrate(p),base()))
+ write() // keep the current state as a backup first
+ try{localStorage.setItem(BAK+'0',exportSave())}catch{}
+ for(const k of Object.keys(profile))delete profile[k]
+ Object.assign(profile,next);changed();save(true);return true
+}
+export function resetSave(){
+ try{localStorage.setItem(BAK+'0',exportSave())}catch{}
+ const next=base();for(const k of Object.keys(profile))delete profile[k]
+ Object.assign(profile,next);changed();save(true)
 }
 const listeners=new Set()
 export function onChange(f){listeners.add(f)}
 function changed(){save();for(const f of listeners)f(profile)}
+const earnHooks=new Set()
+export function onEarn(f){earnHooks.add(f)}
 export function earn(n,why){
  n=Math.max(0,Math.round(n));if(!n)return 0
- profile.pc+=n;profile.earned+=n;changed();return n
+ profile.rt+=n;profile.earned+=n;for(const f of earnHooks)f(n,why);changed();return n
 }
 export function spend(n){
- if(profile.pc<n)return false
- profile.pc-=n;changed();return true
+ n=Math.max(0,Math.round(n))
+ if(profile.rt<n)return false
+ profile.rt-=n;profile.spent=(profile.spent||0)+n;profile.lifetime.purchases++;changed();return true
 }
 export function stat(k,n=1){profile.lifetime[k]=(profile.lifetime[k]||0)+n;save()}
 export function commit(){changed()}
 
-// Pass Credit table. The streak multiplier is the same combo multiplier as score.
+// Legacy Pass Credit table (v1). RT rewards now live in economy.js (REWARD).
 export const PC={overtake:10,highSpeed:25,nearMiss:50,exceptional:100,pb:500,driftPer:1/10}
 export const HIGH_SPEED=55 // m/s (198 km/h, 123 mph)
 
@@ -60,15 +140,43 @@ export const UPGRADES={
   apply:(p,s)=>{p.shift*=1-.18*s;p.final*=1+.025*s}}
 }
 export function upgrades(key){return profile.up[key]??={}}
-export function tuned(spec){
- const p=structuredClone(spec),u=profile.up[spec.key]||{}
- p.exhaustGain=1;p.exhaustTone=0
- for(const k in UPGRADES)if(u[k])UPGRADES[k].apply(p,u[k])
- // hp rating follows torque so figures stay coherent
- p.top=spec.top*(1+.02*(u.engine||0)+.012*(u.boost||0))*(1-.015*(u.trans||0))
+// Installed performance parts per car: {category: optionId}. See catalog.js PERF.
+export function parts(key){return profile.parts[key]??={}}
+export const ownKey=(id,key)=>key?id+'@'+key:id
+export function owns(id,key){return !!profile.inv[ownKey(id,key)]||!!(key&&profile.inv[id])}
+export function grantItem(id,key){profile.inv[ownKey(id,key)]=1}
+// The physics spec with this car's installed parts and body aero applied.
+export function tuned(spec,installed,body,stance){
+ const p=structuredClone(spec)
+ applyAero(p,body||(profile.cust[spec.key]||{}).body||{})
+ applyParts(p,installed||profile.parts[spec.key]||{})
+ applyStance(p,stance||(profile.cust[spec.key]||{}).stance)
  p.stock=spec
  return p
 }
+// v1 upgrade stages become v2 parts: every stage up to the highest bought is
+// owned, and the stage that was fitted stays fitted.
+;(function migrateParts(){
+ if(profile.partsMigrated)return
+ for(const [key,u] of Object.entries(profile.up||{})){
+  const fitted=profile.parts[key]??={}
+  for(const [k,stages] of Object.entries(LEGACY)){
+   const top=Math.max(u[k]||0,u[k+'Max']||0)
+   for(let i=1;i<=top;i++){const [cat,id]=stages[i];profile.inv[id+'@'+key]=1;if(cat==='exhaust'||cat==='tires'||cat==='brakes'||cat==='suspension'||cat==='weight'||cat==='trans'||cat==='tune'){/* exclusive */}}
+   const now=u[k]||0
+   if(now){
+    // Boost stages stack (intake, fuel, intercooler); the rest are exclusive choices.
+    if(k==='boost'){for(let i=1;i<=now;i++){const [cat,id]=stages[i];fitted[cat]=id}}
+    else{const [cat,id]=stages[now];fitted[cat]=id}
+   }
+  }
+  // v1 tunes had no prerequisites; keep them working by owning and fitting what v2 needs.
+  if(fitted.tune==='stage2'||fitted.tune==='stage3'){fitted.intake??='cai';fitted.exhaust??='catback';profile.inv['cai@'+key]=1;profile.inv['catback@'+key]=1}
+  if(fitted.tune==='stage3'){fitted.fuel='race';fitted.internals='forged';profile.inv['race@'+key]=1;profile.inv['forged@'+key]=1}
+  if(fitted.intercooler==='fmic'&&!['gtr','m5','zr1x','jesko'].includes(key))delete fitted.intercooler
+ }
+ profile.partsMigrated=1
+})()
 
 // ---------- Visual customization ----------
 export const FINISHES=['gloss','metallic','pearl','satin','matte','chrome']

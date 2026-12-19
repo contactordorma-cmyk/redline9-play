@@ -12,7 +12,7 @@ import * as T from './lib/three.module.min.js'
 // Turned on by World when the physically based path is active (never on software GL).
 export const look={enabled:false}
 
-// Compose several onBeforeCompile hooks on one material (custom.js wraps use this too).
+// Compose several onBeforeCompile hooks on one material (wraps, zones and livery use this too).
 export function addHook(mat,key,fn){
  const hooks=mat.userData.hooks??=[]
  const found=hooks.find(h=>h.key===key)

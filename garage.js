@@ -8,6 +8,15 @@ export function store(key,data){try{localStorage.setItem('redline6-'+key,JSON.st
 export const book=read('records',{best:Array.from({length:specs.length+1},make),runs:[]})
 // v6 stored the overall record immediately after its original three cars.
 while(book.best.length<=specs.length)book.best.splice(-1,0,make())
+// Phase 2 traffic scoring (25 / 75 / 150 base points) is not comparable with
+// the old 100 / 250 / 500 table, so old high scores and best runs move to
+// book.legacy (shown as "classic scoring") and the score and combo columns
+// restart. Speed, passes, streak, distance and time records carry over.
+if(book.scoring!==2){
+ if(book.best.some(a=>a[0]>0)||book.runs.length)book.legacy={best:book.best.map(a=>a[0]),runs:book.runs}
+ for(const a of book.best){a[0]=0;a[4]=1}
+ book.runs=[];book.scoring=2;store('records',book)
+}
 export const fmt=n=>Math.floor(n).toLocaleString('en-US')
 export function log(d,end=false){
  const stats=d.stats
